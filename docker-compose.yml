@@ -1,0 +1,82 @@
+# KiraSettle local development environment.
+# Run every `docker compose` command from the project root.
+# Settings come from the root .env (copy .env.example to .env first).
+
+name: kirasettle
+
+services:
+  # Single entry point for the browser: http://localhost, http://admin.localhost,
+  # http://{tenant}.localhost. Sends /api and /sanctum to PHP, everything else to Vite.
+  nginx:
+    image: nginx:1.30.5-alpine
+    container_name: kirasettle-nginx
+    depends_on:
+      - php
+      - node
+    ports:
+      - "127.0.0.1:${APP_PORT:-80}:80"
+    volumes:
+      - ./backend/public:/var/www/backend/public:ro
+      # Mount the folder, not the single file: Docker Desktop on WSL loses
+      # single-file mounts when an editor saves by replacing the file.
+      - ./docker/nginx:/etc/nginx/conf.d:ro
+
+  # Laravel API: PHP-FPM, plus composer and artisan via `docker compose exec php ...`.
+  php:
+    build:
+      context: ./docker/php
+      args:
+        HOST_UID: ${HOST_UID:-1000}
+        HOST_GID: ${HOST_GID:-1000}
+    image: kirasettle-php
+    container_name: kirasettle-php
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ./backend:/var/www/backend
+      - ./docker/php/php.ini:/usr/local/etc/php/conf.d/zz-kirasettle.ini:ro
+      - ./docker/php/php-fpm.conf:/usr/local/etc/php-fpm.d/zz-kirasettle.conf:ro
+
+  # MySQL holds the central database now, and one database per tenant from Milestone 3.
+  mysql:
+    image: mysql:8.4.13
+    container_name: kirasettle-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-kirasettle_central}
+      MYSQL_USER: ${MYSQL_USER:-kirasettle}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+    ports:
+      # Only for database clients on your machine (DBeaver, TablePlus...).
+      # Containers use mysql:3306 on the internal network.
+      - "127.0.0.1:${FORWARD_DB_PORT:-3307}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/conf.d/kirasettle.cnf:/etc/mysql/conf.d/kirasettle.cnf:ro
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP ping succeeds only after first-run initialisation has finished.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # Vite dev server for the React + TypeScript SPA (hot reload through nginx).
+  node:
+    build:
+      context: ./docker/node
+      args:
+        HOST_UID: ${HOST_UID:-1000}
+        HOST_GID: ${HOST_GID:-1000}
+    image: kirasettle-node
+    container_name: kirasettle-node
+    command: sh -c "[ -d node_modules/.bin ] || npm install; exec npm run dev"
+    environment:
+      VITE_HMR_CLIENT_PORT: ${APP_PORT:-80}
+    volumes:
+      - ./frontend:/var/www/frontend
+
+volumes:
+  mysql_data:
