@@ -3,6 +3,26 @@
 All notable changes to KiraSettle are recorded here.
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, each completed milestone bumps the minor version.
 
+## [0.7.0] - 2026-12-01
+
+The product catalogue: categories and products (Milestones 6 and 7 of [the project plan](docs/PROJECT_PLAN.md)).
+
+### Added: Milestone 6, categories
+- Tenant `categories` table (unique name per shop, auto-generated unique slug) via a new tenant migration.
+- First Laravel Policy, `CategoryPolicy`: all staff can view; only shop admins create, edit and delete (403 otherwise).
+- Categories API: list with search and pagination, create, show, update, delete.
+- Categories page: search and paging in the URL, one create/edit dialog, delete confirmation, read-only view for cashiers.
+- Reusable `useListParams()` hook (extracted from the tenants page) and `ConfirmDialog`.
+
+### Added: Milestone 7, products
+- Tenant `products` table: category (required), unique SKU and barcode, name, `DECIMAL(12,2)` price and cost, stock quantity, reorder level, active flag, soft deletes.
+- Money handled as decimal strings end to end. The API refuses JSON numbers for money, and the UI never does arithmetic with amounts.
+- `ProductPolicy`: all staff read, admins manage. Cost prices are left out of API responses for cashiers.
+- Products API with search (name, SKU, exact barcode), category, status and low-stock filters; archiving (soft delete) keeps SKUs reserved.
+- Deleting a category that still has products (including archived ones) answers 409 `category_has_products`.
+- Products page: filters in the URL, low-stock badges, create/edit form (money inputs validated in the browser), archive confirmation, read-only view for cashiers.
+- `Checkbox` component; `Select` gained an `error` prop; `formatMoney()` helper.
+
 ## [0.5.0] - 2026-12-01
 
 Authentication and the platform console (Milestones 4 and 5 of [the project plan](docs/PROJECT_PLAN.md)).

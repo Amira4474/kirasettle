@@ -4,11 +4,21 @@ use App\Models\Central\PlatformAuditLog;
 use App\Models\Central\TenantMigrationRun;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 beforeEach(fn () => resetTenancy());
 afterEach(fn () => resetTenancy());
 
 const ROLE_MIGRATION = '2026_12_01_000100_add_role_and_is_active_to_users_table';
+
+/** Name of the newest tenant migration file (changes as milestones add migrations). */
+function latestTenantMigration(): string
+{
+    return collect(File::files(database_path('migrations/tenant')))
+        ->map(fn (SplFileInfo $file) => $file->getFilenameWithoutExtension())
+        ->sort()
+        ->last();
+}
 
 it('reports no pending migrations for up-to-date tenants', function () {
     signInPlatformAdmin();
@@ -29,7 +39,7 @@ it('shows pending migrations and runs them for a tenant', function () {
 
     $this->getJson(platformApi('/migrations/status'))
         ->assertJsonPath('data.0.tenant_id', 'acme')
-        ->assertJsonPath('data.0.pending', [ROLE_MIGRATION])
+        ->assertJsonPath('data.0.pending', [latestTenantMigration()])
         ->assertJsonPath('data.1.pending', []);
 
     $this->postJson(platformApi('/migrations/run'), ['tenant_ids' => ['acme']])

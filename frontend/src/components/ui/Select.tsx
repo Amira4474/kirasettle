@@ -11,10 +11,12 @@ interface SelectProps extends ComponentPropsWithRef<'select'> {
   options: readonly SelectOption[]
   /** Visually hide the label (it is still read by screen readers). */
   hideLabel?: boolean
+  /** Validation message, announced with the field (same as Input). */
+  error?: string
 }
 
 /** A labelled native <select>: accessible and keyboard-friendly by default. */
-export function Select({ label, options, hideLabel = false, id, className, ...rest }: SelectProps) {
+export function Select({ label, options, hideLabel = false, error, id, className, ...rest }: SelectProps) {
   const generatedId = useId()
   const selectId = id ?? generatedId
 
@@ -26,9 +28,12 @@ export function Select({ label, options, hideLabel = false, id, className, ...re
       <select
         {...rest}
         id={selectId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${selectId}-error` : undefined}
         className={cn(
-          'block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-sm',
-          'focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20',
+          'block h-10 w-full rounded-lg border bg-white px-3 text-sm text-slate-900 shadow-sm',
+          'focus:outline-none focus:ring-2',
+          error ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-300 focus:border-brand-500 focus:ring-brand-500/20',
           !hideLabel && 'mt-1.5',
         )}
       >
@@ -38,6 +43,11 @@ export function Select({ label, options, hideLabel = false, id, className, ...re
           </option>
         ))}
       </select>
+      {error && (
+        <p id={`${selectId}-error`} className="mt-1.5 text-xs font-medium text-red-600">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

@@ -105,3 +105,19 @@ function platformApi(string $path): string
 {
     return 'http://admin.localhost/api/v1/platform'.$path;
 }
+
+/** Sign in as a staff member of $tenant (role admin or cashier) for the rest of the test. */
+function signInTenantUser(Tenant $tenant, \App\Enums\UserRole $role = \App\Enums\UserRole::Admin): \App\Models\User
+{
+    $user = $tenant->run(fn () => \App\Models\User::factory()->create(['role' => $role]));
+    test()->actingAs($user, 'web');
+    fromSpa("{$tenant->id}.localhost");
+
+    return $user;
+}
+
+/** Full URL of a tenant API endpoint, e.g. tenantApi('acme', '/categories'). */
+function tenantApi(string $tenantId, string $path): string
+{
+    return "http://{$tenantId}.localhost/api/v1{$path}";
+}

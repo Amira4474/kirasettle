@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\Tenant\AuthController;
+use App\Http\Controllers\Api\Tenant\CategoryController;
 use App\Http\Controllers\Api\Tenant\CurrentTenantController;
+use App\Http\Controllers\Api\Tenant\ProductController;
 use App\Http\Middleware\InitializeTenancyBySubdomain;
 use App\Http\Middleware\ScopeTenantSessions;
 use Illuminate\Support\Facades\Route;
@@ -36,5 +38,10 @@ Route::middleware(['api', InitializeTenancyBySubdomain::class, ScopeTenantSessio
         Route::middleware('auth:web')->group(function () {
             Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
             Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+
+            // Catalogue. apiResource = index, store, show, update, destroy routes.
+            // {category} is resolved by route model binding, inside the tenant database.
+            Route::apiResource('categories', CategoryController::class);
+            Route::apiResource('products', ProductController::class);
         });
     });

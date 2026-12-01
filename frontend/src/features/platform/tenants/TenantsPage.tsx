@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { Plus } from 'lucide-react'
 import { EmptyState } from '../../../components/shared/EmptyState'
 import { PageHeader } from '../../../components/shared/PageHeader'
@@ -9,50 +9,22 @@ import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Select } from '../../../components/ui/Select'
 import { Table, Td, Th } from '../../../components/ui/Table'
-import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
+import { useListParams } from '../../../hooks/useListParams'
 import { formatDateTime } from '../../../lib/format'
 import { useTenantsQuery } from '../queries'
-import type { TenantFilters } from '../types'
 import { CreateTenantDialog } from './CreateTenantDialog'
 import { isTenantStatus, tenantStatusOptions } from './tenantStatus'
 import { TenantStatusBadge } from './TenantStatusBadge'
 
-/** Reads the filters from the URL (?search=&status=&page=), with safe defaults. */
-function filtersFrom(params: URLSearchParams): TenantFilters {
-  const status = params.get('status') ?? ''
-  const page = Number(params.get('page') ?? '1')
-  return {
-    search: params.get('search') ?? '',
-    // isTenantStatus is a type predicate: no `as` cast needed.
-    status: isTenantStatus(status) ? status : '',
-    page: Number.isInteger(page) && page > 0 ? page : 1,
-  }
-}
-
-/**
- * Tenant list. The filters live in the URL query string instead of useState:
- * reload, Back/Forward and sharing a link all keep the same view.
- */
+/** Tenant list: search, status filter and page live in the URL (see useListParams). */
 export function TenantsPage() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const filters = filtersFrom(searchParams)
+  const list = useListParams()
+  const statusParam = list.getFilter('status')
+  // isTenantStatus is a type predicate: an unknown ?status= in the URL becomes '' (all).
+  const status = isTenantStatus(statusParam) ? statusParam : ''
   const [isCreating, setIsCreating] = useState(false)
 
-  function updateFilters(changes: Partial<TenantFilters>) {
-    const next = { ...filters, page: 1, ...changes } // any filter change goes back to page 1
-    const params = new URLSearchParams()
-    if (next.search) params.set('search', next.search)
-    if (next.status) params.set('status', next.status)
-    if (next.page > 1) params.set('page', String(next.page))
-    setSearchParams(params, { replace: true })
-  }
-
-  // The search box writes to the URL on every keystroke (cheap), but the API
-  // request uses the debounced text: typing "acme" sends one request, not four.
-  // Debouncing a plain string, not the whole filters object, because a new
-  // object is created on every render and would restart the timer forever.
-  const debouncedSearch = useDebouncedValue(filters.search)
-  const tenantsQuery = useTenantsQuery({ ...filters, search: debouncedSearch })
+  const tenantsQuery = useTenantsQuery({ search: list.debouncedSearch, status, page: list.page })
 
   return (
     <>
@@ -71,15 +43,15 @@ export function TenantsPage() {
           label="Search"
           type="search"
           placeholder="Name or address"
-          value={filters.search}
-          onChange={(event) => updateFilters({ search: event.target.value })}
+          value={list.search}
+          onChange={(event) => list.setSearch(event.target.value)}
           className="flex-1"
         />
         <Select
           label="Status"
           options={tenantStatusOptions}
-          value={filters.status}
-          onChange={(event) => updateFilters({ status: isTenantStatus(event.target.value) ? event.target.value : '' })}
+          value={status}
+          onChange={(event) => list.setFilter('status', event.target.value)}
           className="sm:w-48"
         />
       </div>
@@ -87,7 +59,7 @@ export function TenantsPage() {
       <QueryState isPending={tenantsQuery.isPending} error={tenantsQuery.error} onRetry={() => tenantsQuery.refetch()}>
         {tenantsQuery.data && tenantsQuery.data.data.length === 0 ? (
           <EmptyState
-            title={filters.search || filters.status ? 'No shops match these filters' : 'No shops yet'}
+            title={list.search || status ? 'No shops match these filters' : 'No shops yet'}
             description="Create the first shop to get started."
           />
         ) : (
@@ -119,7 +91,7 @@ export function TenantsPage() {
                   ))}
                 </tbody>
               </Table>
-              <Pagination meta={tenantsQuery.data.meta} onPageChange={(page) => updateFilters({ page })} />
+              <Pagination meta={tenantsQuery.data.meta} onPageChange={list.setPage} />
             </>
           )
         )}

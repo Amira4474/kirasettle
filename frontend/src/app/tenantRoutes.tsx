@@ -18,8 +18,10 @@ import { RouteErrorPage } from '../components/shared/RouteErrorPage'
 import { AuthProvider } from '../features/auth/AuthProvider'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { RequireRole } from '../features/auth/RequireRole'
+import { CategoriesPage } from '../features/categories/CategoriesPage'
 import type { UserRole } from '../features/auth/types'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
+import { ProductsPage } from '../features/products/ProductsPage'
 import { TenantGate } from '../features/tenant/TenantGate'
 import { TenantLayout } from '../features/tenant/TenantLayout'
 import { TenantLoginPage } from '../features/tenant/TenantLoginPage'
@@ -72,8 +74,6 @@ interface PlaceholderRoute {
 const placeholderPages: PlaceholderRoute[] = [
   { path: 'pos', title: 'Point of Sale', description: 'Scan or search products and complete a sale.', milestone: 'M9' },
   { path: 'sales', title: 'Sales', description: 'Receipts, sale details and voids.', milestone: 'M10' },
-  { path: 'products', title: 'Products', description: 'Your product catalogue, prices and SKUs.', milestone: 'M7' },
-  { path: 'categories', title: 'Categories', description: 'Group products into categories.', milestone: 'M6' },
   { path: 'inventory', title: 'Inventory', description: 'Stock levels, stock-in and adjustments.', milestone: 'M8' },
   { path: 'customers', title: 'Customers', description: 'Customer records linked to sales.', milestone: 'M10' },
   { path: 'users', title: 'Users', description: 'Staff accounts and roles.', milestone: 'M11', roles: ADMIN_ONLY },
@@ -119,6 +119,8 @@ export function createTenantRoutes(tenantSlug: string, centralDomain: string): R
           ),
           children: [
             { index: true, element: <DashboardPage /> },
+            { path: 'categories', element: <CategoriesPage /> },
+            { path: 'products', element: <ProductsPage /> },
             ...placeholderPages.map(placeholderRoute),
             { path: '*', element: <NotFoundPage /> },
           ],
