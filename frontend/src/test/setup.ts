@@ -25,3 +25,16 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
     this.dispatchEvent(new Event('close'))
   }
 }
+
+/*
+ * jsdom has no ResizeObserver, which Recharts' ResponsiveContainer uses to
+ * measure itself. A no-op stand-in lets charts mount; tests read values from
+ * the charts' table views, not from SVG.
+ */
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+}

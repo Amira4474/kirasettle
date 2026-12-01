@@ -24,7 +24,8 @@ it('signs in with valid credentials and returns the user without secrets', funct
         ->assertJsonPath('data.email', 'owner@acme.test')
         ->assertJsonPath('data.role', 'admin');
 
-    expect(array_keys($response->json('data')))->toBe(['id', 'name', 'email', 'role']);
+    // No password hash or remember token; is_active was added for user management (M11).
+    expect(array_keys($response->json('data')))->toBe(['id', 'name', 'email', 'role', 'is_active']);
     expect(Auth::guard('web')->check())->toBeTrue();
 });
 

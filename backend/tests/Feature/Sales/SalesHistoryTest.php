@@ -13,14 +13,6 @@ use Illuminate\Support\Str;
 beforeEach(fn () => resetTenancy());
 afterEach(fn () => resetTenancy());
 
-/** Ring up a card sale directly through the service (inside the tenant). */
-function ringUp($tenant, User $cashier, Product $product, int $quantity = 1): Sale
-{
-    return $tenant->run(fn () => app(CheckoutService::class)->checkout(
-        $cashier, [['product_id' => $product->id, 'quantity' => $quantity]], PaymentMethod::Card, null, '0', (string) Str::uuid(),
-    ));
-}
-
 it('lists all sales for admins but only their own for cashiers', function () {
     $acme = createTenant('acme');
     [$product, $siti, $ali] = $acme->run(fn () => [

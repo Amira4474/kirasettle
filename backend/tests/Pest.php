@@ -121,3 +121,11 @@ function tenantApi(string $tenantId, string $path): string
 {
     return "http://{$tenantId}.localhost/api/v1{$path}";
 }
+
+/** Ring up a card sale directly through CheckoutService, inside the tenant. */
+function ringUp(Tenant $tenant, \App\Models\User $cashier, \App\Models\Product $product, int $quantity = 1): \App\Models\Sale
+{
+    return $tenant->run(fn () => app(\App\Services\CheckoutService::class)->checkout(
+        $cashier, [['product_id' => $product->id, 'quantity' => $quantity]], \App\Enums\PaymentMethod::Card, null, '0', (string) \Illuminate\Support\Str::uuid(),
+    ));
+}

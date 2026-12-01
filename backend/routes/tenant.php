@@ -6,10 +6,14 @@ use App\Http\Controllers\Api\Tenant\AuthController;
 use App\Http\Controllers\Api\Tenant\CategoryController;
 use App\Http\Controllers\Api\Tenant\CurrentTenantController;
 use App\Http\Controllers\Api\Tenant\CustomerController;
+use App\Http\Controllers\Api\Tenant\DashboardController;
 use App\Http\Controllers\Api\Tenant\ProductController;
+use App\Http\Controllers\Api\Tenant\ReportController;
 use App\Http\Controllers\Api\Tenant\SaleController;
 use App\Http\Controllers\Api\Tenant\SettingsController;
 use App\Http\Controllers\Api\Tenant\StockController;
+use App\Http\Controllers\Api\Tenant\UserController;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\InitializeTenancyBySubdomain;
 use App\Http\Middleware\ScopeTenantSessions;
 use Illuminate\Support\Facades\Route;
@@ -39,7 +43,8 @@ Route::middleware(['api', InitializeTenancyBySubdomain::class, ScopeTenantSessio
         Route::post('/auth/login', [AuthController::class, 'login'])->name('auth.login');
 
         // Signed-in tenant staff ("web" guard = tenant users)
-        Route::middleware('auth:web')->group(function () {
+        // EnsureUserIsActive: a deactivated account is signed out on its next request.
+        Route::middleware(['auth:web', EnsureUserIsActive::class])->group(function () {
             Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
             Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
 
@@ -62,6 +67,15 @@ Route::middleware(['api', InitializeTenancyBySubdomain::class, ScopeTenantSessio
             Route::post('/sales/{sale}/void', [SaleController::class, 'void'])->name('sales.void');
 
             Route::apiResource('customers', CustomerController::class);
+
+            Route::get('/dashboard/summary', DashboardController::class)->name('dashboard.summary');
+            Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
+            Route::get('/reports/sales/export', [ReportController::class, 'export'])->name('reports.sales.export');
+
+            Route::get('/users', [UserController::class, 'index'])->name('users.index');
+            Route::post('/users', [UserController::class, 'store'])->name('users.store');
+            Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+            Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
 
             Route::get('/settings', [SettingsController::class, 'show'])->name('settings.show');
             Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');

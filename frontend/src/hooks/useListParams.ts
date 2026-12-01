@@ -21,20 +21,32 @@ export function useListParams() {
   // so typing "acme" sends one request, not four.
   const debouncedSearch = useDebouncedValue(search)
 
-  /** Sets (or, for '', removes) one URL parameter. Changing a filter returns to page 1. */
-  function setFilter(key: string, value: string) {
-    // The functional form receives the *current* params, so other filters
-    // already in the URL are kept.
+  /**
+   * Sets (or, for '', removes) several URL parameters in ONE update.
+   * Changing any filter returns to page 1.
+   *
+   * Several filters must change together (e.g. a date range's from AND to):
+   * two separate setSearchParams calls in one event would each start from the
+   * same, current URL, and the second would overwrite the first.
+   */
+  function setFilters(changes: Record<string, string>) {
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current)
-        if (value) next.set(key, value)
-        else next.delete(key)
-        if (key !== 'page') next.delete('page')
+        for (const [key, value] of Object.entries(changes)) {
+          if (value) next.set(key, value)
+          else next.delete(key)
+        }
+        if (!('page' in changes)) next.delete('page')
         return next
       },
       { replace: true }, // don't add a history entry per keystroke
     )
+  }
+
+  /** Sets (or, for '', removes) one URL parameter. */
+  function setFilter(key: string, value: string) {
+    setFilters({ [key]: value })
   }
 
   return {
@@ -44,6 +56,7 @@ export function useListParams() {
     /** Any other filter in the URL, e.g. getFilter('status'); '' when absent. */
     getFilter: (key: string) => searchParams.get(key) ?? '',
     setFilter,
+    setFilters,
     setSearch: (value: string) => setFilter('search', value),
     setPage: (value: number) => setFilter('page', value > 1 ? String(value) : ''),
   }

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // A Gate ability without a model: "may this user see reports?".
+        // Policies group rules per model; Gate::define suits one-off permissions.
+        Gate::define('view-reports', fn (User $user): bool => $user->isAdmin());
         //
     }
 }

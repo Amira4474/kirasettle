@@ -13,7 +13,6 @@ import {
 } from 'lucide-react'
 import type { NavSection } from '../components/layout/types'
 import { NotFoundPage } from '../components/shared/NotFoundPage'
-import { PlaceholderPage } from '../components/shared/PlaceholderPage'
 import { RouteErrorPage } from '../components/shared/RouteErrorPage'
 import { AuthProvider } from '../features/auth/AuthProvider'
 import { RequireAuth } from '../features/auth/RequireAuth'
@@ -27,12 +26,14 @@ import { MovementsPage } from '../features/inventory/MovementsPage'
 import { StockLevelsPage } from '../features/inventory/StockLevelsPage'
 import { ProductsPage } from '../features/products/ProductsPage'
 import { PosPage } from '../features/pos/PosPage'
+import { ReportsPage } from '../features/reports/ReportsPage'
 import { SaleDetailPage } from '../features/sales/SaleDetailPage'
 import { SalesPage } from '../features/sales/SalesPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { TenantGate } from '../features/tenant/TenantGate'
 import { TenantLayout } from '../features/tenant/TenantLayout'
 import { TenantLoginPage } from '../features/tenant/TenantLoginPage'
+import { UsersPage } from '../features/users/UsersPage'
 
 /** Pages only shop administrators may open (sidebar links and routes both use this). */
 const ADMIN_ONLY: readonly UserRole[] = ['admin']
@@ -69,25 +70,6 @@ export const tenantNavigation: NavSection[] = [
     ],
   },
 ]
-
-interface PlaceholderRoute {
-  path: string
-  title: string
-  description: string
-  milestone: string
-  roles?: readonly UserRole[]
-}
-
-/** Pages that are placeholders for now. */
-const placeholderPages: PlaceholderRoute[] = [
-  { path: 'users', title: 'Users', description: 'Staff accounts and roles.', milestone: 'M11', roles: ADMIN_ONLY },
-  { path: 'reports', title: 'Reports', description: 'Sales by day, product and category.', milestone: 'M11', roles: ADMIN_ONLY },
-]
-
-function placeholderRoute({ path, title, description, milestone, roles }: PlaceholderRoute): RouteObject {
-  const page = <PlaceholderPage title={title} description={description} milestone={milestone} />
-  return { path, element: roles ? <RequireRole roles={roles}>{page}</RequireRole> : page }
-}
 
 /**
  * Route tree for a tenant's shop. `tenantSlug` comes from the subdomain.
@@ -126,6 +108,8 @@ export function createTenantRoutes(tenantSlug: string, centralDomain: string): R
             { path: 'sales', element: <SalesPage /> },
             { path: 'sales/:saleId', element: <SaleDetailPage /> },
             { path: 'customers', element: <CustomersPage /> },
+            { path: 'reports', element: <RequireRole roles={ADMIN_ONLY}><ReportsPage /></RequireRole> },
+            { path: 'users', element: <RequireRole roles={ADMIN_ONLY}><UsersPage /></RequireRole> },
             {
               path: 'settings',
               element: (
@@ -145,7 +129,6 @@ export function createTenantRoutes(tenantSlug: string, centralDomain: string): R
                 { path: 'movements', element: <MovementsPage /> },
               ],
             },
-            ...placeholderPages.map(placeholderRoute),
             { path: '*', element: <NotFoundPage /> },
           ],
         },

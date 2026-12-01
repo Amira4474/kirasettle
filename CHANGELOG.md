@@ -3,6 +3,19 @@
 All notable changes to KiraSettle are recorded here.
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, each completed milestone bumps the minor version.
 
+## [0.11.0] - 2026-12-01
+
+Dashboard, reports and user management (Milestone 11 of [the project plan](docs/PROJECT_PLAN.md)).
+
+### Added: Milestone 11, dashboard, reports and user management
+- `SalesAnalytics` service: completed sales only, days in the shop's timezone (MySQL `CONVERT_TZ`), exact DECIMAL sums returned as strings, optional cashier scope.
+- `GET /dashboard/summary`: today's revenue, transactions, items and average sale; last 7 days (quiet days included); low-stock products; recent sales. Cashiers see their own figures.
+- Reports (admins): sales by day, product or category for a date range (max one year), with gross sales, discounts and revenue totals that reconcile; CSV export (`streamDownload`, UTF-8 BOM, formula-injection protection).
+- User management (shop admins): create staff with a generated one-time password, edit role and active status, reset password; admins can't demote or deactivate themselves; `EnsureUserIsActive` signs deactivated users out on their next request.
+- Frontend: dashboard with stat tiles, a 7-day revenue column chart (Recharts) with hover tooltip and table view, and low-stock and recent-sales cards; reports page with date presets, grouping tabs, ranked bars and tables, and a CSV link; users page with one-time-password dialogs.
+- `useListParams().setFilters()` updates several URL filters at once (fixes date presets changing only one end).
+- Recharts is lazy-loaded (`React.lazy` + `Suspense`): the main bundle went from 1,090 kB to 674 kB.
+
 ## [0.10.0] - 2026-12-01
 
 Sales history with voids, customers and shop settings (Milestone 10 of [the project plan](docs/PROJECT_PLAN.md)).
