@@ -21,6 +21,9 @@ import { RequireRole } from '../features/auth/RequireRole'
 import { CategoriesPage } from '../features/categories/CategoriesPage'
 import type { UserRole } from '../features/auth/types'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
+import { InventoryLayout } from '../features/inventory/InventoryLayout'
+import { MovementsPage } from '../features/inventory/MovementsPage'
+import { StockLevelsPage } from '../features/inventory/StockLevelsPage'
 import { ProductsPage } from '../features/products/ProductsPage'
 import { TenantGate } from '../features/tenant/TenantGate'
 import { TenantLayout } from '../features/tenant/TenantLayout'
@@ -74,7 +77,6 @@ interface PlaceholderRoute {
 const placeholderPages: PlaceholderRoute[] = [
   { path: 'pos', title: 'Point of Sale', description: 'Scan or search products and complete a sale.', milestone: 'M9' },
   { path: 'sales', title: 'Sales', description: 'Receipts, sale details and voids.', milestone: 'M10' },
-  { path: 'inventory', title: 'Inventory', description: 'Stock levels, stock-in and adjustments.', milestone: 'M8' },
   { path: 'customers', title: 'Customers', description: 'Customer records linked to sales.', milestone: 'M10' },
   { path: 'users', title: 'Users', description: 'Staff accounts and roles.', milestone: 'M11', roles: ADMIN_ONLY },
   { path: 'reports', title: 'Reports', description: 'Sales by day, product and category.', milestone: 'M11', roles: ADMIN_ONLY },
@@ -121,6 +123,15 @@ export function createTenantRoutes(tenantSlug: string, centralDomain: string): R
             { index: true, element: <DashboardPage /> },
             { path: 'categories', element: <CategoriesPage /> },
             { path: 'products', element: <ProductsPage /> },
+            {
+              // Nested layout route: InventoryLayout renders the tabs, children render inside it.
+              path: 'inventory',
+              element: <InventoryLayout />,
+              children: [
+                { index: true, element: <StockLevelsPage /> },
+                { path: 'movements', element: <MovementsPage /> },
+              ],
+            },
             ...placeholderPages.map(placeholderRoute),
             { path: '*', element: <NotFoundPage /> },
           ],

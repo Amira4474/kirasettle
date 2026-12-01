@@ -3,6 +3,17 @@
 All notable changes to KiraSettle are recorded here.
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, each completed milestone bumps the minor version.
 
+## [0.8.0] - 2026-12-01
+
+Inventory: an auditable stock ledger (Milestone 8 of [the project plan](docs/PROJECT_PLAN.md)).
+
+### Added: Milestone 8, inventory
+- Tenant `stock_movements` ledger (append-only): product, user, type (`stock_in`, `adjustment`, plus `sale`/`void` for later milestones), signed quantity, balance after, reason, polymorphic reference.
+- `StockService`, the only code that changes stock: a database transaction with a row lock (`lockForUpdate`), the product's cached quantity and the ledger entry saved together, never below zero.
+- API: `POST /products/{id}/stock-in`, `POST /products/{id}/adjustments` (reason required), `GET /stock-movements` (filter by product and type).
+- `StockMovementPolicy`: all staff read the history; only admins receive or adjust stock.
+- Inventory section with tabs (nested routes): stock levels with Stock in / Adjust / History actions and a live "new stock" preview, and the movements ledger with type and product filters.
+
 ## [0.7.0] - 2026-12-01
 
 The product catalogue: categories and products (Milestones 6 and 7 of [the project plan](docs/PROJECT_PLAN.md)).

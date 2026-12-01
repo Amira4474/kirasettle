@@ -1,6 +1,6 @@
 # KiraSettle — Project Plan (v0.4)
 
-> Status: **approved**. Milestones 1–3 implemented 2026-11-30, Milestones 4–7 on 2026-12-01.
+> Status: **approved**. Milestones 1–3 implemented 2026-11-30, Milestones 4–8 on 2026-12-01.
 > Date: 2026-11-30
 > v0.3: multi-tenancy in MVP; served on http://localhost (port 80); Pest for backend tests (decisions 2026-11-30).
 
@@ -314,7 +314,7 @@ Notes:
 | **M5** | **Platform console**: tenant list, create-tenant wizard (provisioning), suspend/activate/delete, migrations console, audit log | Multi-step forms, confirmation dialogs, polling status | *(As built: TanStack Query was introduced here instead of M6, because the console's lists and mutations are where hand-written fetching stops scaling. A failed shop is deleted and recreated instead of having a "retry provisioning" action.)*
 | **M6** | Categories CRUD (fetched by hand first, then refactored to TanStack Query) | Generics (`Paginated<T>`), queries/mutations, invalidation | *(As built: TanStack Query was already in place from M5. M6 added the first Laravel Policy (`CategoryPolicy`), the shared `useListParams()` hook and `ConfirmDialog`. "Can't delete a category that still has products" arrives with products in M7.)*
 | **M7** | Products: search, filters, pagination, toasts | Derived state, debouncing, URL params as state | *(As built: the API requires money as JSON strings and refuses JSON numbers; cost price is visible to admins only (`ProductPolicy::viewCost`); archiving is a soft delete and keeps the SKU reserved; stock isn't editable in the product form; display currency is MYR until shop settings arrive in M10.)*
-| **M8** | Inventory: stock-in, adjustments, history, low-stock | Pattern reuse, modal forms |
+| **M8** | Inventory: stock-in, adjustments, history, low-stock | Pattern reuse, modal forms | *(As built: `StockService` is the only code that changes stock, using a transaction plus `lockForUpdate()`, and the `stock_movements` ledger is append-only with `balance_after`. Adjustments are signed with a required reason and can never go below zero. All staff read; admins record movements (`StockMovementPolicy`). The UI uses tabbed nested routes: /inventory and /inventory/movements. Proving the lock under truly parallel requests belongs with the M9 checkout concurrency test, which uses the same `StockService::record()`.)*
 | **M9** | **POS checkout** (locking + concurrency test, cart, receipt) | `useReducer`, keyboard handling, refs |
 | **M10** | Sales list/detail/void, Customers, Business settings | Nested routes, detail pages |
 | **M11** | Dashboard + Recharts, Reports + CSV, Users management | Charts, `useMemo` when justified |

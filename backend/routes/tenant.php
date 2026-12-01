@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Tenant\AuthController;
 use App\Http\Controllers\Api\Tenant\CategoryController;
 use App\Http\Controllers\Api\Tenant\CurrentTenantController;
 use App\Http\Controllers\Api\Tenant\ProductController;
+use App\Http\Controllers\Api\Tenant\StockController;
 use App\Http\Middleware\InitializeTenancyBySubdomain;
 use App\Http\Middleware\ScopeTenantSessions;
 use Illuminate\Support\Facades\Route;
@@ -43,5 +44,10 @@ Route::middleware(['api', InitializeTenancyBySubdomain::class, ScopeTenantSessio
             // {category} is resolved by route model binding, inside the tenant database.
             Route::apiResource('categories', CategoryController::class);
             Route::apiResource('products', ProductController::class);
+
+            // Inventory: StockService is the only code that changes stock.
+            Route::get('/stock-movements', [StockController::class, 'index'])->name('stock-movements.index');
+            Route::post('/products/{product}/stock-in', [StockController::class, 'stockIn'])->name('products.stock-in');
+            Route::post('/products/{product}/adjustments', [StockController::class, 'adjust'])->name('products.adjust');
         });
     });
