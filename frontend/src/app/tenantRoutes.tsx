@@ -25,6 +25,7 @@ import { InventoryLayout } from '../features/inventory/InventoryLayout'
 import { MovementsPage } from '../features/inventory/MovementsPage'
 import { StockLevelsPage } from '../features/inventory/StockLevelsPage'
 import { ProductsPage } from '../features/products/ProductsPage'
+import { PosPage } from '../features/pos/PosPage'
 import { TenantGate } from '../features/tenant/TenantGate'
 import { TenantLayout } from '../features/tenant/TenantLayout'
 import { TenantLoginPage } from '../features/tenant/TenantLoginPage'
@@ -75,7 +76,6 @@ interface PlaceholderRoute {
 
 /** Pages that are placeholders for now. */
 const placeholderPages: PlaceholderRoute[] = [
-  { path: 'pos', title: 'Point of Sale', description: 'Scan or search products and complete a sale.', milestone: 'M9' },
   { path: 'sales', title: 'Sales', description: 'Receipts, sale details and voids.', milestone: 'M10' },
   { path: 'customers', title: 'Customers', description: 'Customer records linked to sales.', milestone: 'M10' },
   { path: 'users', title: 'Users', description: 'Staff accounts and roles.', milestone: 'M11', roles: ADMIN_ONLY },
@@ -121,6 +121,7 @@ export function createTenantRoutes(tenantSlug: string, centralDomain: string): R
           ),
           children: [
             { index: true, element: <DashboardPage /> },
+            { path: 'pos', element: <PosPage /> },
             { path: 'categories', element: <CategoriesPage /> },
             { path: 'products', element: <ProductsPage /> },
             {

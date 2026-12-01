@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Tenant\AuthController;
 use App\Http\Controllers\Api\Tenant\CategoryController;
 use App\Http\Controllers\Api\Tenant\CurrentTenantController;
 use App\Http\Controllers\Api\Tenant\ProductController;
+use App\Http\Controllers\Api\Tenant\SaleController;
 use App\Http\Controllers\Api\Tenant\StockController;
 use App\Http\Middleware\InitializeTenancyBySubdomain;
 use App\Http\Middleware\ScopeTenantSessions;
@@ -43,11 +44,17 @@ Route::middleware(['api', InitializeTenancyBySubdomain::class, ScopeTenantSessio
             // Catalogue. apiResource = index, store, show, update, destroy routes.
             // {category} is resolved by route model binding, inside the tenant database.
             Route::apiResource('categories', CategoryController::class);
+            // Registered before apiResource, or "lookup" would be taken as a {product} id.
+            Route::get('/products/lookup', [ProductController::class, 'lookup'])->name('products.lookup');
             Route::apiResource('products', ProductController::class);
 
             // Inventory: StockService is the only code that changes stock.
             Route::get('/stock-movements', [StockController::class, 'index'])->name('stock-movements.index');
             Route::post('/products/{product}/stock-in', [StockController::class, 'stockIn'])->name('products.stock-in');
             Route::post('/products/{product}/adjustments', [StockController::class, 'adjust'])->name('products.adjust');
+
+            // Point of sale
+            Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
+            Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
         });
     });

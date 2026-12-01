@@ -30,3 +30,22 @@
     @apply bg-slate-50 text-slate-900 antialiased;
   }
 }
+
+/*
+ * Printing a receipt: hide everything except elements marked .print-area
+ * (visibility, unlike display, keeps the layout so the receipt stays in place).
+ */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: fixed;
+    inset: 0;
+    border: none;
+  }
+}

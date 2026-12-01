@@ -3,6 +3,22 @@
 All notable changes to KiraSettle are recorded here.
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, each completed milestone bumps the minor version.
 
+## [0.9.0] - 2026-12-01
+
+The point of sale: safe, exact and concurrent checkout (Milestone 9 of [the project plan](docs/PROJECT_PLAN.md)).
+
+### Added: Milestone 9, POS checkout
+- Tenant `sales`, `sale_items` (name, SKU and price snapshots) and `receipt_sequences` tables.
+- `CheckoutService`: one transaction, products locked in id order (`lockForUpdate`), prices from the database (never the client), bcmath arithmetic on decimal strings, stock checked before anything is written, `sale` stock movements recorded through `StockService` with a reference to the sale.
+- Idempotent checkout: the POS sends an `Idempotency-Key` header; a retry with the same key returns the original sale (200) instead of charging twice.
+- Atomic per-day receipt numbers (`KS-YYYYMMDD-0001`).
+- Cash (with change) and card payments; fixed-amount discount that can't exceed the subtotal.
+- `SalePolicy`: every staff member can sell; receipts are visible to admins and the selling cashier.
+- `GET /products/lookup?code=`: exact barcode/SKU lookup for scanners.
+- Concurrency test: two forked processes race for the last unit; exactly one sale succeeds.
+- POS page: barcode/SKU field (scanner-friendly), product search grid, cart built with `useReducer` (pure, unit-tested reducer), integer-cent preview totals, idempotency key reused only for identical retries, printable receipt from server amounts.
+- POS layout: the cart list fills the panel; discount, payment method, cash received (with quick-cash buttons: exact, RM 10/20/50/100) and change live in a Payment dialog opened by the Pay button.
+
 ## [0.8.0] - 2026-12-01
 
 Inventory: an auditable stock ledger (Milestone 8 of [the project plan](docs/PROJECT_PLAN.md)).

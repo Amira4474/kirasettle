@@ -45,6 +45,26 @@ class ProductController extends Controller
         return ProductResource::collection($products);
     }
 
+    /**
+     * GET /api/v1/products/lookup?code= : exact SKU or barcode, active products
+     * only. Used by the POS barcode field: a scanner "types" the code + Enter.
+     */
+    public function lookup(Request $request): ProductResource|JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $code = trim($request->validate(['code' => ['required', 'string', 'max:64']])['code']);
+
+        $product = Product::query()
+            ->with('category:id,name')
+            ->where('is_active', true)
+            ->where(fn ($query) => $query->where('barcode', $code)->orWhere('sku', strtoupper($code)))
+            ->first();
+
+        return $product
+            ? new ProductResource($product)
+            : response()->json(['message' => "No active product with code \"{$code}\".", 'code' => 'product_not_found'], 404);
+    }
+
     /** POST /api/v1/products (stock starts at 0; it changes through stock movements) */
     public function store(ProductRequest $request): JsonResponse
     {

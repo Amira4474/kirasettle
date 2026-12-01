@@ -1,6 +1,6 @@
 # KiraSettle — Project Plan (v0.4)
 
-> Status: **approved**. Milestones 1–3 implemented 2026-11-30, Milestones 4–8 on 2026-12-01.
+> Status: **approved**. Milestones 1–3 implemented 2026-11-30, Milestones 4–9 on 2026-12-01.
 > Date: 2026-11-30
 > v0.3: multi-tenancy in MVP; served on http://localhost (port 80); Pest for backend tests (decisions 2026-11-30).
 
@@ -315,7 +315,7 @@ Notes:
 | **M6** | Categories CRUD (fetched by hand first, then refactored to TanStack Query) | Generics (`Paginated<T>`), queries/mutations, invalidation | *(As built: TanStack Query was already in place from M5. M6 added the first Laravel Policy (`CategoryPolicy`), the shared `useListParams()` hook and `ConfirmDialog`. "Can't delete a category that still has products" arrives with products in M7.)*
 | **M7** | Products: search, filters, pagination, toasts | Derived state, debouncing, URL params as state | *(As built: the API requires money as JSON strings and refuses JSON numbers; cost price is visible to admins only (`ProductPolicy::viewCost`); archiving is a soft delete and keeps the SKU reserved; stock isn't editable in the product form; display currency is MYR until shop settings arrive in M10.)*
 | **M8** | Inventory: stock-in, adjustments, history, low-stock | Pattern reuse, modal forms | *(As built: `StockService` is the only code that changes stock, using a transaction plus `lockForUpdate()`, and the `stock_movements` ledger is append-only with `balance_after`. Adjustments are signed with a required reason and can never go below zero. All staff read; admins record movements (`StockMovementPolicy`). The UI uses tabbed nested routes: /inventory and /inventory/movements. Proving the lock under truly parallel requests belongs with the M9 checkout concurrency test, which uses the same `StockService::record()`.)*
-| **M9** | **POS checkout** (locking + concurrency test, cart, receipt) | `useReducer`, keyboard handling, refs |
+| **M9** | **POS checkout** (locking + concurrency test, cart, receipt) | `useReducer`, keyboard handling, refs | *(As built: `CheckoutService` locks products in id order, takes prices from the DB, computes with bcmath, and records `sale` movements through `StockService`. A repeated `Idempotency-Key` returns the original sale (200) rather than 409. Receipt numbers come from an atomic per-day counter (`LAST_INSERT_ID` upsert) using the app timezone (UTC) until shop settings exist. Linking a customer to a sale is deferred to M10 with customers. The race for the last unit is tested with two forked processes. The cart preview uses integer cents; the receipt shows server amounts.)*
 | **M10** | Sales list/detail/void, Customers, Business settings | Nested routes, detail pages |
 | **M11** | Dashboard + Recharts, Reports + CSV, Users management | Charts, `useMemo` when justified |
 | **M12** | Hardening: error boundaries, a11y, test gaps, README, screenshots, GitHub Actions CI | Error boundaries, testing strategy |
@@ -450,5 +450,6 @@ docker compose down -v     # wipe all DBs
 8. **TypeScript 7 is new.** We use oxlint, not `typescript-eslint`, which does not support TS 7 yet. Some editor plugins or older tools may lag behind; pin TS 6.0 only if we hit a concrete incompatibility.
 9. **`*.localhost` browser support.** Chrome, Edge and Firefox resolve it, Safari does not. Not an issue on WSL/Windows.
 10. **Concurrency** must be tested on MySQL.
+    - *As of M9:* the backend suite creates a real tenant database (with all tenant migrations) per test, about 3 s each, so the full suite takes about 6 minutes. Reusing a migrated template tenant between tests is planned for M12.
 11. **Money precision.** Decimal strings, and never trust JS floats.
 12. **Newer major versions** (React Router 8, Vitest 5, Vite 8). Online tutorials may lag, so I'll flag API differences as we go.

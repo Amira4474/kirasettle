@@ -21,3 +21,24 @@ export const MONEY_PATTERN = /^\d{1,10}(\.\d{1,2})?$/
 export function formatMoney(amount: string, currency: string = DEFAULT_CURRENCY): string {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(amount))
 }
+
+/**
+ * "12.5" → 1250. Parses the decimal STRING digit by digit (no float is ever
+ * involved), so the result is exact. Integers are exact in JavaScript up to
+ * 9,007,199,254,740,991 cents, far beyond any till.
+ *
+ * Only for client-side PREVIEWS (the cart total before paying). The amounts
+ * on a receipt always come from the server.
+ */
+export function toCents(amount: string): number {
+  if (!MONEY_PATTERN.test(amount)) return 0
+  const [whole, fraction = ''] = amount.split('.')
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+}
+
+/** 1250 → "12.50" (non-negative amounts). */
+export function fromCents(cents: number): string {
+  const whole = Math.floor(cents / 100)
+  const fraction = String(cents % 100).padStart(2, '0')
+  return `${whole}.${fraction}`
+}
