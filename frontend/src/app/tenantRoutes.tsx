@@ -19,6 +19,7 @@ import { AuthProvider } from '../features/auth/AuthProvider'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { RequireRole } from '../features/auth/RequireRole'
 import { CategoriesPage } from '../features/categories/CategoriesPage'
+import { CustomersPage } from '../features/customers/CustomersPage'
 import type { UserRole } from '../features/auth/types'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { InventoryLayout } from '../features/inventory/InventoryLayout'
@@ -26,6 +27,9 @@ import { MovementsPage } from '../features/inventory/MovementsPage'
 import { StockLevelsPage } from '../features/inventory/StockLevelsPage'
 import { ProductsPage } from '../features/products/ProductsPage'
 import { PosPage } from '../features/pos/PosPage'
+import { SaleDetailPage } from '../features/sales/SaleDetailPage'
+import { SalesPage } from '../features/sales/SalesPage'
+import { SettingsPage } from '../features/settings/SettingsPage'
 import { TenantGate } from '../features/tenant/TenantGate'
 import { TenantLayout } from '../features/tenant/TenantLayout'
 import { TenantLoginPage } from '../features/tenant/TenantLoginPage'
@@ -76,11 +80,8 @@ interface PlaceholderRoute {
 
 /** Pages that are placeholders for now. */
 const placeholderPages: PlaceholderRoute[] = [
-  { path: 'sales', title: 'Sales', description: 'Receipts, sale details and voids.', milestone: 'M10' },
-  { path: 'customers', title: 'Customers', description: 'Customer records linked to sales.', milestone: 'M10' },
   { path: 'users', title: 'Users', description: 'Staff accounts and roles.', milestone: 'M11', roles: ADMIN_ONLY },
   { path: 'reports', title: 'Reports', description: 'Sales by day, product and category.', milestone: 'M11', roles: ADMIN_ONLY },
-  { path: 'settings', title: 'Settings', description: 'Business name, currency and receipt details.', milestone: 'M10', roles: ADMIN_ONLY },
 ]
 
 function placeholderRoute({ path, title, description, milestone, roles }: PlaceholderRoute): RouteObject {
@@ -122,6 +123,17 @@ export function createTenantRoutes(tenantSlug: string, centralDomain: string): R
           children: [
             { index: true, element: <DashboardPage /> },
             { path: 'pos', element: <PosPage /> },
+            { path: 'sales', element: <SalesPage /> },
+            { path: 'sales/:saleId', element: <SaleDetailPage /> },
+            { path: 'customers', element: <CustomersPage /> },
+            {
+              path: 'settings',
+              element: (
+                <RequireRole roles={ADMIN_ONLY}>
+                  <SettingsPage />
+                </RequireRole>
+              ),
+            },
             { path: 'categories', element: <CategoriesPage /> },
             { path: 'products', element: <ProductsPage /> },
             {

@@ -7,11 +7,10 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { toApiError } from '../../lib/http'
-import { formatMoney } from '../../lib/money'
 import { inventoryKeys } from '../inventory/queries'
 import { productKeys, useProductsQuery } from '../products/queries'
 import type { Product } from '../products/types'
-import { useTenant } from '../tenant/tenantContext'
+import { useFormatMoney } from '../tenant/useFormatMoney'
 import { cartReducer, cartTotals, emptyCart } from './cart'
 import { PaymentDialog } from './PaymentDialog'
 import { checkout, lookupProduct } from './pos.api'
@@ -24,7 +23,7 @@ import type { CheckoutPayload, Sale } from './types'
  * testable function (cart.ts) instead of a dozen setState calls.
  */
 export function PosPage() {
-  const tenant = useTenant()
+  const formatMoney = useFormatMoney()
   const queryClient = useQueryClient()
   const [cart, dispatch] = useReducer(cartReducer, emptyCart)
   const totals = cartTotals(cart)
@@ -64,6 +63,7 @@ export function PosPage() {
       payment_method: cart.paymentMethod,
       amount_tendered: cart.paymentMethod === 'cash' ? cart.amountTendered : null,
       discount: cart.discount || null,
+      customer_id: cart.customer?.id ?? null,
     }
     const fingerprint = JSON.stringify(payload)
     if (pendingCheckout.current?.fingerprint !== fingerprint) {
@@ -160,7 +160,7 @@ export function PosPage() {
           errors={errors}
         />
       )}
-      {completedSale && <ReceiptDialog sale={completedSale} shopName={tenant.name} onNewSale={startNewSale} />}
+      {completedSale && <ReceiptDialog sale={completedSale} onNewSale={startNewSale} />}
     </div>
   )
 }
@@ -232,6 +232,7 @@ function BarcodeForm({ inputRef, onFound }: BarcodeFormProps) {
 }
 
 function ProductPicker({ onPick }: { onPick: (product: Product) => void }) {
+  const formatMoney = useFormatMoney()
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search)
   // Only active products can be sold.

@@ -36,6 +36,6 @@ export function mockApi(routes: Routes) {
 }
 
 /** Common fixtures. */
-export const acmeTenant = { id: 'acme', name: 'Acme Mart', status: 'active' }
+export const acmeTenant = { id: 'acme', name: 'Acme Mart', status: 'active', currency: 'MYR', timezone: 'Asia/Kuala_Lumpur' }
 export const acmeAdmin = { id: 1, name: 'Acme Owner', email: 'owner@acme.test', role: 'admin' }
 export const acmeCashier = { id: 2, name: 'Siti Cashier', email: 'cashier@acme.test', role: 'cashier' }

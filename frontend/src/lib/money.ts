@@ -7,7 +7,7 @@
  * 0.1 + 0.2 === 0.30000000000000004. Totals are calculated by Laravel.
  */
 
-/** Shop currency. Milestone 10 replaces this with the shop's own setting. */
+/** Fallback currency. Shop pages use the shop's own (see useFormatMoney). */
 export const DEFAULT_CURRENCY = 'MYR'
 
 /** An amount with at most two decimals: "12", "12.5", "12.50" (same rule as the API). */

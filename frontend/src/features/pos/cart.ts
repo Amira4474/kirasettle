@@ -1,4 +1,5 @@
 import { fromCents, toCents } from '../../lib/money'
+import type { PickedCustomer } from '../customers/CustomerPicker'
 import type { Product } from '../products/types'
 
 export type PaymentMethod = 'cash' | 'card'
@@ -19,6 +20,8 @@ export interface CartState {
   discount: string
   paymentMethod: PaymentMethod
   amountTendered: string
+  /** Optional: who is buying. */
+  customer: PickedCustomer | null
 }
 
 /**
@@ -32,9 +35,10 @@ export type CartAction =
   | { type: 'setDiscount'; value: string }
   | { type: 'setPaymentMethod'; method: PaymentMethod }
   | { type: 'setTendered'; value: string }
+  | { type: 'setCustomer'; customer: PickedCustomer | null }
   | { type: 'clear' }
 
-export const emptyCart: CartState = { lines: [], discount: '', paymentMethod: 'cash', amountTendered: '' }
+export const emptyCart: CartState = { lines: [], discount: '', paymentMethod: 'cash', amountTendered: '', customer: null }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
 
@@ -92,6 +96,9 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
 
     case 'setTendered':
       return { ...state, amountTendered: action.value }
+
+    case 'setCustomer':
+      return { ...state, customer: action.customer }
 
     case 'clear':
       return emptyCart

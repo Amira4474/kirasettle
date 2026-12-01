@@ -12,7 +12,7 @@ it('returns the current tenant on its subdomain', function () {
     $this->getJson('http://acme.localhost/api/v1/tenant')
         ->assertOk()
         ->assertExactJson([
-            'data' => ['id' => 'acme', 'name' => 'Acme Mart', 'status' => 'active'],
+            'data' => ['id' => 'acme', 'name' => 'Acme Mart', 'status' => 'active', 'currency' => 'MYR', 'timezone' => 'Asia/Kuala_Lumpur'],
         ]);
 });
 
@@ -21,7 +21,7 @@ it('never exposes internal tenant data', function () {
 
     $response = $this->getJson('http://acme.localhost/api/v1/tenant')->assertOk();
 
-    expect(array_keys($response->json('data')))->toBe(['id', 'name', 'status'])
+    expect(array_keys($response->json('data')))->toBe(['id', 'name', 'status', 'currency', 'timezone'])
         ->and($response->getContent())->not->toContain('tenant_test_acme');
 });
 

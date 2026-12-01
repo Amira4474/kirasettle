@@ -3,8 +3,10 @@ import { Banknote, CreditCard } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Input } from '../../components/ui/Input'
-import { formatMoney, fromCents, MONEY_PATTERN, toCents } from '../../lib/money'
+import { fromCents, MONEY_PATTERN, toCents } from '../../lib/money'
 import { cn } from '../../utils/cn'
+import { CustomerPicker } from '../customers/CustomerPicker'
+import { useFormatMoney } from '../tenant/useFormatMoney'
 import type { CartAction, CartState, CartTotals, PaymentMethod } from './cart'
 
 interface PaymentDialogProps {
@@ -38,6 +40,7 @@ function quickCashAmounts(total: string): string[] {
  * closing and reopening the dialog keeps what was entered.
  */
 export function PaymentDialog({ cart, totals, dispatch, onClose, onCharge, isCharging, errors }: PaymentDialogProps) {
+  const formatMoney = useFormatMoney()
   const discountValid = cart.discount === '' || MONEY_PATTERN.test(cart.discount)
   const cashValid = cart.paymentMethod === 'card' || (MONEY_PATTERN.test(cart.amountTendered) && totals.change !== null)
   const canCharge = discountValid && !totals.discountTooHigh && cashValid
@@ -61,6 +64,8 @@ export function PaymentDialog({ cart, totals, dispatch, onClose, onCharge, isCha
             </p>
           )}
         </div>
+
+        <CustomerPicker value={cart.customer} onChange={(customer) => dispatch({ type: 'setCustomer', customer })} />
 
         <Input
           label="Discount"

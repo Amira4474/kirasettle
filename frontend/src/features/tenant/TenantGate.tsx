@@ -1,15 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Spinner } from '../../components/ui/Spinner'
 import { toApiError } from '../../lib/http'
-import { fetchCurrentTenant } from './tenant.api'
+import { useCurrentTenantQuery } from './queries'
 import { TenantContext } from './tenantContext'
 import { TenantUnavailablePage, type UnavailableReason } from './TenantUnavailablePage'
-import type { Tenant } from './types'
-
-type GateState =
-  | { status: 'loading' }
-  | { status: 'ready'; tenant: Tenant }
-  | { status: 'unavailable'; reason: UnavailableReason; message: string }
 
 /** Maps an API error to which screen to show. */
 function reasonFor(code: string | undefined): UnavailableReason {
@@ -34,30 +28,17 @@ interface TenantGateProps {
 
 /**
  * Wraps the whole tenant app. It asks the API which shop this is, and only
- * renders the app when the shop exists and is active. Otherwise it shows a
- * full-page explanation.
+ * renders the app when the shop exists and is active.
  *
- * The same loading/success/error pattern as HealthStatusCard. Milestone 6
- * replaces this hand-written fetching with TanStack Query.
+ * Refactored in Milestone 10 from useEffect + useState + AbortController to
+ * one useQuery: the loading/error/cancel handling now comes from TanStack
+ * Query, and the shop lives in the cache, so saving the settings page can
+ * update its name and currency everywhere at once.
  */
 export function TenantGate({ tenantSlug, centralDomain, children }: TenantGateProps) {
-  const [state, setState] = useState<GateState>({ status: 'loading' })
+  const tenantQuery = useCurrentTenantQuery()
 
-  useEffect(() => {
-    const controller = new AbortController()
-
-    fetchCurrentTenant(controller.signal)
-      .then((tenant) => setState({ status: 'ready', tenant }))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return
-        const apiError = toApiError(error)
-        setState({ status: 'unavailable', reason: reasonFor(apiError.code), message: apiError.message })
-      })
-
-    return () => controller.abort()
-  }, [])
-
-  if (state.status === 'loading') {
+  if (tenantQuery.isPending) {
     return (
       <div className="flex min-h-screen items-center justify-center gap-3 text-sm text-slate-500">
         <Spinner /> Loading shop…
@@ -65,11 +46,12 @@ export function TenantGate({ tenantSlug, centralDomain, children }: TenantGatePr
     )
   }
 
-  if (state.status === 'unavailable') {
+  if (tenantQuery.isError) {
+    const apiError = toApiError(tenantQuery.error)
     return (
       <TenantUnavailablePage
-        reason={state.reason}
-        message={state.message}
+        reason={reasonFor(apiError.code)}
+        message={apiError.message}
         tenantSlug={tenantSlug}
         centralDomain={centralDomain}
       />
@@ -77,6 +59,5 @@ export function TenantGate({ tenantSlug, centralDomain, children }: TenantGatePr
   }
 
   // React 19: a Context object can be rendered directly as its own provider.
-  // Everything inside `children` can now call useTenant().
-  return <TenantContext value={state.tenant}>{children}</TenantContext>
+  return <TenantContext value={tenantQuery.data}>{children}</TenantContext>
 }

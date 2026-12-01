@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 import { mockApi } from '../../test/mockApi'
 import { TenantGate } from './TenantGate'
@@ -11,10 +12,13 @@ function ShowTenantName() {
 }
 
 function renderGate() {
+  // Since Milestone 10 TenantGate uses TanStack Query, so it needs a QueryClient.
   render(
-    <TenantGate tenantSlug="acme" centralDomain="localhost">
-      <ShowTenantName />
-    </TenantGate>,
+    <QueryClientProvider client={new QueryClient()}>
+      <TenantGate tenantSlug="acme" centralDomain="localhost">
+        <ShowTenantName />
+      </TenantGate>
+    </QueryClientProvider>,
   )
 }
 

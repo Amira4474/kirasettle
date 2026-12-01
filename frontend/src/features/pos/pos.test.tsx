@@ -21,7 +21,7 @@ const sale: Sale = {
     { product_id: 7, product_name: 'Cola 330ml', sku: 'BEV-COLA-330', unit_price: '3.20', quantity: 2, line_total: '6.40' },
     { product_id: 8, product_name: 'Mineral Water 500ml', sku: 'BEV-WATER-500', unit_price: '1.50', quantity: 1, line_total: '1.50' },
   ],
-  cashier: { id: 2, name: 'Siti Cashier' }, created_at: '2026-12-01T10:00:00+00:00',
+  cashier: { id: 2, name: 'Siti Cashier' }, customer: null, voided_at: null, void_reason: null, created_at: '2026-12-01T10:00:00+00:00',
 }
 
 const page = <T,>(data: T[]) => ({ data, meta: { current_page: 1, last_page: 1, per_page: 15, total: data.length, from: 1, to: data.length } })
@@ -96,6 +96,7 @@ describe('POS', () => {
       payment_method: 'cash',
       amount_tendered: '10',
       discount: null,
+      customer_id: null,
     })
 
     await user.click(receipt.getByRole('button', { name: 'New sale' }))
@@ -211,5 +212,45 @@ describe('POS', () => {
     renderApp(tenantContext, '/pos')
 
     expect(await screen.findByRole('button', { name: /^Pay / })).toBeDisabled()
+  })
+})
+
+describe('POS customers', () => {
+  it('attaches an existing customer to the sale', async () => {
+    const spy = posApi({ 'GET /api/v1/customers': { body: page([{ id: 3, name: 'Nur Aisyah', phone: '012-3456789', email: null, notes: null, created_at: '' }]) } })
+    renderApp(tenantContext, '/pos')
+    const user = userEvent.setup()
+    await fillCart(user)
+    const payment = await openPayment(user)
+
+    await user.type(payment.getByLabelText('Customer (optional)'), 'aisyah')
+    await user.click(await payment.findByRole('button', { name: /Nur Aisyah/ }))
+    expect(payment.getByText('Nur Aisyah')).toBeInTheDocument()
+    await user.click(payment.getByRole('radio', { name: 'Card' }))
+    await user.click(payment.getByRole('button', { name: /Charge/ }))
+
+    await screen.findByRole('dialog', { name: 'Sale complete' })
+    expect(await checkoutRequests(spy)[0].clone().json()).toMatchObject({ customer_id: 3 })
+  })
+
+  it('quick-adds a new customer from what was typed', async () => {
+    const spy = posApi({
+      'GET /api/v1/customers': { body: page([]) },
+      'POST /api/v1/customers': { status: 201, body: { data: { id: 9, name: 'Ahmad', phone: '0198887777', email: null, notes: null, created_at: '' } } },
+    })
+    renderApp(tenantContext, '/pos')
+    const user = userEvent.setup()
+    await fillCart(user)
+    const payment = await openPayment(user)
+
+    await user.type(payment.getByLabelText('Customer (optional)'), '0198887777')
+    await user.click(await payment.findByRole('button', { name: 'Add new customer' }))
+    expect(payment.getByLabelText('Phone')).toHaveValue('0198887777') // digits typed → treated as the phone
+    await user.type(payment.getByLabelText('Name'), 'Ahmad')
+    await user.click(payment.getByRole('button', { name: 'Add customer' }))
+
+    expect(await payment.findByText('Ahmad')).toBeInTheDocument()
+    const created = spy.mock.calls.map(([i]) => i).find((i): i is Request => i instanceof Request && i.method === 'POST' && i.url.endsWith('/customers'))
+    expect(await created?.clone().json()).toEqual({ name: 'Ahmad', phone: '0198887777', email: null, notes: null })
   })
 })

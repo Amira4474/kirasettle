@@ -57,7 +57,8 @@ class StockService
     ): StockMovement {
         return DB::transaction(function () use ($product, $type, $change, $user, $reason, $reference) {
             // Re-read the product with a row lock: the $product passed in may be stale.
-            $locked = Product::query()->whereKey($product->getKey())->lockForUpdate()->firstOrFail();
+            // withTrashed: voiding a sale returns stock even if the product was archived since.
+            $locked = Product::withTrashed()->whereKey($product->getKey())->lockForUpdate()->firstOrFail();
             $newBalance = $locked->stock_quantity + $change;
 
             if ($newBalance < 0) {

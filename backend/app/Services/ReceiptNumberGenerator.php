@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ShopSetting;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,8 +22,9 @@ class ReceiptNumberGenerator
 {
     public function next(): string
     {
-        // App timezone (UTC). A per-shop timezone setting would change this date.
-        $today = now();
+        // The shop's local date: a sale at 01:00 in Kuala Lumpur belongs to that
+        // day, not to the previous day in UTC.
+        $today = now(ShopSetting::current()->timezone);
 
         DB::statement(
             'INSERT INTO receipt_sequences (`date`, last_number) VALUES (?, LAST_INSERT_ID(1))

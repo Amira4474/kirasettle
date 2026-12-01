@@ -1,6 +1,6 @@
 # KiraSettle — Project Plan (v0.4)
 
-> Status: **approved**. Milestones 1–3 implemented 2026-11-30, Milestones 4–9 on 2026-12-01.
+> Status: **approved**. Milestones 1–3 implemented 2026-11-30, Milestones 4–10 on 2026-12-01.
 > Date: 2026-11-30
 > v0.3: multi-tenancy in MVP; served on http://localhost (port 80); Pest for backend tests (decisions 2026-11-30).
 
@@ -316,7 +316,7 @@ Notes:
 | **M7** | Products: search, filters, pagination, toasts | Derived state, debouncing, URL params as state | *(As built: the API requires money as JSON strings and refuses JSON numbers; cost price is visible to admins only (`ProductPolicy::viewCost`); archiving is a soft delete and keeps the SKU reserved; stock isn't editable in the product form; display currency is MYR until shop settings arrive in M10.)*
 | **M8** | Inventory: stock-in, adjustments, history, low-stock | Pattern reuse, modal forms | *(As built: `StockService` is the only code that changes stock, using a transaction plus `lockForUpdate()`, and the `stock_movements` ledger is append-only with `balance_after`. Adjustments are signed with a required reason and can never go below zero. All staff read; admins record movements (`StockMovementPolicy`). The UI uses tabbed nested routes: /inventory and /inventory/movements. Proving the lock under truly parallel requests belongs with the M9 checkout concurrency test, which uses the same `StockService::record()`.)*
 | **M9** | **POS checkout** (locking + concurrency test, cart, receipt) | `useReducer`, keyboard handling, refs | *(As built: `CheckoutService` locks products in id order, takes prices from the DB, computes with bcmath, and records `sale` movements through `StockService`. A repeated `Idempotency-Key` returns the original sale (200) rather than 409. Receipt numbers come from an atomic per-day counter (`LAST_INSERT_ID` upsert) using the app timezone (UTC) until shop settings exist. Linking a customer to a sale is deferred to M10 with customers. The race for the last unit is tested with two forked processes. The cart preview uses integer cents; the receipt shows server amounts.)*
-| **M10** | Sales list/detail/void, Customers, Business settings | Nested routes, detail pages |
+| **M10** | Sales list/detail/void, Customers, Business settings | Nested routes, detail pages | *(As built: sales history with cashier scoping and shop-local date filters; `SaleVoidService` locks the sale, returns stock through `void` movements, and answers 409 on a second void; customers can be created by all staff and deleted only by admins, and not when they have sales; shop settings are one typed row (currency, timezone, receipt header and footer) instead of key/value, and the shop's display name stays on the central tenant; receipt numbers use the shop timezone. `TenantGate` was refactored to TanStack Query, and money is formatted in the shop's currency via `useFormatMoney()`.)*
 | **M11** | Dashboard + Recharts, Reports + CSV, Users management | Charts, `useMemo` when justified |
 | **M12** | Hardening: error boundaries, a11y, test gaps, README, screenshots, GitHub Actions CI | Error boundaries, testing strategy |
 | *Post-MVP* | Queued provisioning, impersonation, billing/plans, custom domains, multi-branch, returns | |

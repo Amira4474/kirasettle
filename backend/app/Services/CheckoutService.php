@@ -59,6 +59,7 @@ class CheckoutService
         ?string $amountTendered,
         string $discount,
         string $idempotencyKey,
+        ?int $customerId = null,
     ): Sale {
         // A retry of a request that already succeeded: return that sale.
         if ($existing = Sale::where('idempotency_key', $idempotencyKey)->first()) {
@@ -66,7 +67,7 @@ class CheckoutService
         }
 
         try {
-            return DB::transaction(fn () => $this->createSale($cashier, $items, $paymentMethod, $amountTendered, $discount, $idempotencyKey));
+            return DB::transaction(fn () => $this->createSale($cashier, $items, $paymentMethod, $amountTendered, $discount, $idempotencyKey, $customerId));
         } catch (UniqueConstraintViolationException $e) {
             // Two identical requests raced past the check above; the other one won.
             $existing = Sale::where('idempotency_key', $idempotencyKey)->first();
@@ -85,6 +86,7 @@ class CheckoutService
         ?string $amountTendered,
         string $discount,
         string $idempotencyKey,
+        ?int $customerId,
     ): Sale {
         $products = $this->lockProducts(array_column($items, 'product_id'));
 
@@ -132,6 +134,7 @@ class CheckoutService
         $sale = Sale::create([
             'receipt_no' => $this->receipts->next(),
             'user_id' => $cashier->id,
+            'customer_id' => $customerId,
             'subtotal' => $subtotal,
             'discount_total' => $discount,
             'total' => $total,

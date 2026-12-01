@@ -3,6 +3,20 @@
 All notable changes to KiraSettle are recorded here.
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, each completed milestone bumps the minor version.
 
+## [0.10.0] - 2026-12-01
+
+Sales history with voids, customers and shop settings (Milestone 10 of [the project plan](docs/PROJECT_PLAN.md)).
+
+### Added: Milestone 10, sales history, customers and shop settings
+- Sales list (receipt search, status, shop-local date range, customer filter); cashiers see only their own sales. Receipt detail page with print.
+- Voiding (admins, reason required): `SaleVoidService` locks the sale, marks it voided with who/when/why, and returns every item's stock through `void` movements, including archived products. A second void answers 409.
+- Customers: tenant table and CRUD; all staff create and edit, admins delete (409 when the customer has sales). Optional customer on checkout, with a picker and quick-add in the POS payment dialog.
+- Shop settings (one typed row): currency, timezone, receipt header/footer, plus the shop name (central tenant). Receipt numbers follow the shop's timezone; `/tenant` exposes currency and timezone.
+- Frontend: sales, sale detail with void dialog, customers and settings pages; shared `Receipt` component (header/footer, customer, VOIDED stamp); `Textarea` component; money formatted in the shop's currency (`useFormatMoney`).
+
+### Changed
+- `TenantGate` uses TanStack Query (was hand-written `useEffect` fetching); saving settings updates the cached shop name and currency without a reload.
+
 ## [0.9.0] - 2026-12-01
 
 The point of sale: safe, exact and concurrent checkout (Milestone 9 of [the project plan](docs/PROJECT_PLAN.md)).

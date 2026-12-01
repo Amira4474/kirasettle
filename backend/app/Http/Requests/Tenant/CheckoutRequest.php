@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Tenant;
 
 use App\Enums\PaymentMethod;
+use App\Models\Customer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -31,6 +32,7 @@ class CheckoutRequest extends FormRequest
             // Money as strings, as everywhere else in the API.
             'amount_tendered' => ['nullable', 'required_if:payment_method,cash', 'string', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'discount' => ['nullable', 'string', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'customer_id' => ['nullable', 'integer', Rule::exists(Customer::class, 'id')],
         ];
     }
 

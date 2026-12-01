@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\Tenant\AuthController;
 use App\Http\Controllers\Api\Tenant\CategoryController;
 use App\Http\Controllers\Api\Tenant\CurrentTenantController;
+use App\Http\Controllers\Api\Tenant\CustomerController;
 use App\Http\Controllers\Api\Tenant\ProductController;
 use App\Http\Controllers\Api\Tenant\SaleController;
+use App\Http\Controllers\Api\Tenant\SettingsController;
 use App\Http\Controllers\Api\Tenant\StockController;
 use App\Http\Middleware\InitializeTenancyBySubdomain;
 use App\Http\Middleware\ScopeTenantSessions;
@@ -54,7 +56,14 @@ Route::middleware(['api', InitializeTenancyBySubdomain::class, ScopeTenantSessio
             Route::post('/products/{product}/adjustments', [StockController::class, 'adjust'])->name('products.adjust');
 
             // Point of sale
+            Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
             Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
             Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
+            Route::post('/sales/{sale}/void', [SaleController::class, 'void'])->name('sales.void');
+
+            Route::apiResource('customers', CustomerController::class);
+
+            Route::get('/settings', [SettingsController::class, 'show'])->name('settings.show');
+            Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
         });
     });

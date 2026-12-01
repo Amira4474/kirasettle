@@ -14,9 +14,9 @@ import { Select } from '../../components/ui/Select'
 import { Table, Td, Th } from '../../components/ui/Table'
 import { useListParams } from '../../hooks/useListParams'
 import { toApiError } from '../../lib/http'
-import { formatMoney } from '../../lib/money'
 import { useCurrentUser } from '../auth/authContext'
 import { useCategoryOptionsQuery } from '../categories/queries'
+import { useFormatMoney } from '../tenant/useFormatMoney'
 import { ProductFormDialog } from './ProductFormDialog'
 import { useArchiveProduct, useProductsQuery } from './queries'
 import type { Product, ProductListParams } from './types'
@@ -37,6 +37,7 @@ function isStatus(value: string): value is ProductListParams['status'] {
 export function ProductsPage() {
   const user = useCurrentUser()
   const canManage = user.role === 'admin'
+  const formatMoney = useFormatMoney()
   const list = useListParams()
   const status = list.getFilter('status')
   const params: ProductListParams = {
