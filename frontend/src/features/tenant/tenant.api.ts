@@ -1,5 +1,6 @@
 import { http } from '../../lib/http'
-import type { ResourceResponse, Tenant } from './types'
+import type { ResourceResponse } from '../../types/api'
+import type { Tenant } from './types'
 
 /**
  * The shop this subdomain belongs to. The backend works out the tenant from

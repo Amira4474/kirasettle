@@ -24,6 +24,9 @@ return [
     // Used by App\Http\Middleware\InitializeTenancyBySubdomain.
     'base_domain' => env('TENANCY_BASE_DOMAIN', 'localhost'),
 
+    // KiraSettle addition: the host that serves the platform console API (routes/api.php).
+    'platform_domain' => env('TENANCY_PLATFORM_DOMAIN', 'admin.localhost'),
+
     /**
      * Tenancy bootstrappers are executed when tenancy is initialized.
      * Their responsibility is making Laravel features tenant-aware.

@@ -41,11 +41,15 @@ docker compose run --rm --no-deps node npm install
 docker compose up -d
 docker compose exec php php artisan migrate
 
-# 5. Create a demo shop (its own database tenant_acme).
-docker compose exec php php artisan tenants:create acme "Acme Mart"
+# 5. Create a demo shop (its own database tenant_acme) and its first admin.
+#    The admin's password is generated and printed once. Store it.
+docker compose exec php php artisan tenants:create acme "Acme Mart" owner@acme.test
+
+# 6. Optional: a platform admin for the console at http://admin.localhost
+docker compose exec php php artisan platform:create-admin you@kirasettle.test "Your Name"
 ```
 
-Open **http://acme.localhost**. You should see the Acme Mart dashboard with *API: Online* and *Database: Connected*.
+Open **http://acme.localhost** and sign in as `owner@acme.test`. You should see the Acme Mart dashboard with *API: Online* and *Database: Connected*.
 
 ## URLs
 
@@ -86,11 +90,21 @@ docker compose exec php php artisan route:list
 Each shop (tenant) has its own database `tenant_<id>`. Its address is `http://<id>.localhost`.
 
 ```bash
-docker compose exec php php artisan tenants:create acme "Acme Mart"   # create + migrate its database
+docker compose exec php php artisan tenants:create acme "Acme Mart" owner@acme.test   # DB + migrations + first admin
+docker compose exec php php artisan tenants:add-user acme cashier@acme.test "Siti" --role=cashier
 docker compose exec php php artisan tenants:list
 docker compose exec php php artisan tenants:set-status acme suspended  # or: active
 docker compose exec php php artisan tenants:migrate                    # run new tenant migrations for all shops
 ```
+
+Accounts have no sign-up page. Each command above prints a generated password **once**. Run the command again with a different email if you lose it.
+
+| Who | Signs in at | Created with |
+|---|---|---|
+| Shop administrator / cashier | `http://<shop>.localhost/login` | `tenants:create` (first admin), `tenants:add-user` |
+| Platform admin (KiraSettle staff) | `http://admin.localhost/login` | `platform:create-admin` |
+
+The **platform console** (http://admin.localhost) can also create shops (the first admin's password is shown once), suspend, reactivate and delete them (suspended shops only, after typing the shop address), run pending tenant migrations for one or all shops, and show the audit log of every platform action. Changes made with the artisan commands appear there too, attributed to "System".
 
 | Migrations folder | Runs in | Command |
 |---|---|---|

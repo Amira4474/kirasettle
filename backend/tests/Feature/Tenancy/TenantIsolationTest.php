@@ -19,8 +19,9 @@ it('keeps data written in one tenant invisible to another', function () {
     // $tenant->run() initialises tenancy, runs the callback, then ends tenancy.
     $alpha->run(fn () => User::factory()->create(['email' => 'owner@alpha.test']));
 
-    expect($alpha->run(fn () => User::count()))->toBe(1)
-        ->and($bravo->run(fn () => User::count()))->toBe(0)
+    // Each tenant also has its own first admin from provisioning, hence 2 vs 1.
+    expect($alpha->run(fn () => User::count()))->toBe(2)
+        ->and($bravo->run(fn () => User::count()))->toBe(1)
         ->and($bravo->run(fn () => User::where('email', 'owner@alpha.test')->exists()))->toBeFalse();
 });
 
@@ -32,8 +33,8 @@ it('allows the same email in different tenants', function () {
     $alpha->run(fn () => User::factory()->create(['email' => 'manager@shop.test']));
     $bravo->run(fn () => User::factory()->create(['email' => 'manager@shop.test']));
 
-    expect($alpha->run(fn () => User::count()))->toBe(1)
-        ->and($bravo->run(fn () => User::count()))->toBe(1);
+    expect($alpha->run(fn () => User::where('email', 'manager@shop.test')->count()))->toBe(1)
+        ->and($bravo->run(fn () => User::where('email', 'manager@shop.test')->count()))->toBe(1);
 });
 
 it('switches to the database of the tenant named by each request', function () {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Menu } from 'lucide-react'
 import { Badge, type BadgeTone } from '../ui/Badge'
 import { SIDEBAR_ID } from './Sidebar'
@@ -8,9 +9,11 @@ interface TopbarProps {
   /** Shows where the user is, e.g. "Platform" or the tenant's subdomain. */
   contextLabel: string
   contextTone: BadgeTone
+  /** Right-hand side, e.g. the signed-in user's menu. A "slot" prop: the caller decides what goes there. */
+  userMenu?: ReactNode
 }
 
-export function Topbar({ isSidebarOpen, onMenuClick, contextLabel, contextTone }: TopbarProps) {
+export function Topbar({ isSidebarOpen, onMenuClick, contextLabel, contextTone, userMenu }: TopbarProps) {
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
       <button
@@ -26,13 +29,7 @@ export function Topbar({ isSidebarOpen, onMenuClick, contextLabel, contextTone }
 
       <Badge tone={contextTone}>{contextLabel}</Badge>
 
-      {/* The signed-in user's menu goes here in Milestone 4 (authentication). */}
-      <div className="ml-auto flex items-center gap-3">
-        <div className="flex size-8 items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-600">
-          <span aria-hidden="true">?</span>
-          <span className="sr-only">Not signed in</span>
-        </div>
-      </div>
+      <div className="ml-auto">{userMenu}</div>
     </header>
   )
 }

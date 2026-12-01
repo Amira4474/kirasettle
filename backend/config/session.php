@@ -73,7 +73,10 @@ return [
     |
     */
 
-    'connection' => env('SESSION_CONNECTION'),
+    // KiraSettle: always the CENTRAL database, even during tenant requests.
+    // Tenancy switches the default connection to tenant_<id>, which has no
+    // sessions table. Tenant sessions are bound to their tenant by ScopeSessions.
+    'connection' => env('SESSION_CONNECTION', env('DB_CONNECTION', 'mysql')),
 
     /*
     |--------------------------------------------------------------------------

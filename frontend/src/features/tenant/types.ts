@@ -6,8 +6,3 @@ export interface Tenant {
   name: string
   status: 'active' | 'suspended' | 'provisioning' | 'failed'
 }
-
-/** Laravel API Resources wrap single objects in a `data` key. */
-export interface ResourceResponse<T> {
-  data: T
-}

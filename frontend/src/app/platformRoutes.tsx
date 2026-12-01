@@ -1,13 +1,19 @@
-import type { RouteObject } from 'react-router'
+import { Outlet, type RouteObject } from 'react-router'
 import { Building2, DatabaseZap, LayoutDashboard, ScrollText } from 'lucide-react'
-import { AppLayout } from '../components/layout/AppLayout'
 import type { NavSection } from '../components/layout/types'
 import { NotFoundPage } from '../components/shared/NotFoundPage'
-import { PlaceholderPage } from '../components/shared/PlaceholderPage'
 import { RouteErrorPage } from '../components/shared/RouteErrorPage'
+import { AuthProvider } from '../features/auth/AuthProvider'
+import { LoginPage } from '../features/auth/LoginPage'
+import { RequireAuth } from '../features/auth/RequireAuth'
+import { PlatformLayout } from '../features/platform/PlatformLayout'
+import { AuditLogPage } from '../features/platform/audit/AuditLogPage'
+import { MigrationsPage } from '../features/platform/migrations/MigrationsPage'
 import { PlatformOverviewPage } from '../features/platform/PlatformOverviewPage'
+import { TenantDetailPage } from '../features/platform/tenants/TenantDetailPage'
+import { TenantsPage } from '../features/platform/tenants/TenantsPage'
 
-/** Sidebar for admin.localhost: data, not JSX, so it's easy to read and to filter by role later. */
+/** Sidebar for admin.localhost: data, not JSX, so it's easy to read and filter. */
 export const platformNavigation: NavSection[] = [
   {
     items: [{ label: 'Overview', to: '/', icon: LayoutDashboard, end: true }],
@@ -28,48 +34,44 @@ export const platformNavigation: NavSection[] = [
 /**
  * Route tree for the platform console.
  *
- * Nested routes: the parent route renders AppLayout, and each child renders
- * inside AppLayout's <Outlet />. `index: true` is the child shown at the
- * parent's exact path ("/"). `path: '*'` catches any URL nothing else matched.
+ *   AuthProvider (platform)          ← who is signed in, for everything below
+ *   ├─ /login                        ← public
+ *   └─ RequireAuth → PlatformLayout  ← a "pathless" layout route: no `path`,
+ *      ├─ /  (index)                    it only wraps its children
+ *      ├─ /tenants, /tenants/:tenantId, /migrations, /audit-log
+ *      └─ *  not found
  */
 export function createPlatformRoutes(): RouteObject[] {
   return [
     {
       path: '/',
       element: (
-        <AppLayout
-          navigation={platformNavigation}
-          brandSubtitle="Platform Console"
-          contextLabel="Platform"
-          contextTone="brand"
-        />
+        <AuthProvider area="platform">
+          <Outlet />
+        </AuthProvider>
       ),
       errorElement: <RouteErrorPage />,
       children: [
-        { index: true, element: <PlatformOverviewPage /> },
         {
-          path: 'tenants',
-          element: (
-            <PlaceholderPage title="Tenants" description="Create, suspend and manage tenant shops." milestone="M5" />
-          ),
+          path: 'login',
+          element: <LoginPage title="Platform console" subtitle="For KiraSettle staff only." />,
         },
         {
-          path: 'migrations',
           element: (
-            <PlaceholderPage
-              title="Migrations"
-              description="Run tenant database migrations and review their results."
-              milestone="M5"
-            />
+            <RequireAuth>
+              <PlatformLayout navigation={platformNavigation} />
+            </RequireAuth>
           ),
+          children: [
+            { index: true, element: <PlatformOverviewPage /> },
+            { path: 'tenants', element: <TenantsPage /> },
+            // ":tenantId" is a URL parameter, read with useParams() in the page.
+            { path: 'tenants/:tenantId', element: <TenantDetailPage /> },
+            { path: 'migrations', element: <MigrationsPage /> },
+            { path: 'audit-log', element: <AuditLogPage /> },
+            { path: '*', element: <NotFoundPage /> },
+          ],
         },
-        {
-          path: 'audit-log',
-          element: (
-            <PlaceholderPage title="Audit log" description="Every action taken by platform admins." milestone="M5" />
-          ),
-        },
-        { path: '*', element: <NotFoundPage /> },
       ],
     },
   ]

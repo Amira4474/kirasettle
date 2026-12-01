@@ -1,36 +1,34 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { getRoutes } from '../../app/router'
-import { mockApi } from '../../test/mockApi'
+import { acmeAdmin, acmeTenant, mockApi } from '../../test/mockApi'
+import { renderApp, tenantContext } from '../../test/renderApp'
 
-/**
- * createMemoryRouter keeps the URL in memory instead of the browser address
- * bar, so a test can start on any path. We render the real tenant routes.
- */
-async function renderTenantAppAt(path: string) {
-  const routes = getRoutes({ kind: 'tenant', tenantSlug: 'acme' }, 'localhost')
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
-  render(<RouterProvider router={router} />)
-  // TenantGate loads the tenant first; wait until the layout has appeared.
+/** Render the tenant app signed in as the shop admin, and wait for the layout. */
+async function renderSignedInAt(path: string) {
+  const router = renderApp(tenantContext, path)
   await screen.findByRole('navigation', { name: 'Main' })
   return router
 }
 
 describe('AppLayout with tenant routes', () => {
   beforeEach(() => {
-    mockApi({ '/api/v1/tenant': { body: { data: { id: 'acme', name: 'Acme Mart', status: 'active' } } } })
+    mockApi({
+      '/api/v1/tenant': { body: { data: acmeTenant } },
+      '/api/v1/auth/me': { body: { data: acmeAdmin } },
+    })
   })
 
-  it('shows the shop name from the API', async () => {
-    await renderTenantAppAt('/products')
+  it('shows the shop name and the signed-in user', async () => {
+    await renderSignedInAt('/products')
 
     expect(screen.getByText('Acme Mart')).toBeInTheDocument()
+    expect(screen.getByText('Acme Owner')).toBeInTheDocument()
+    expect(screen.getByText('Administrator')).toBeInTheDocument()
   })
 
   it('marks the link for the current page as active', async () => {
-    await renderTenantAppAt('/products')
+    await renderSignedInAt('/products')
 
     expect(screen.getByRole('link', { name: 'Products' })).toHaveAttribute('aria-current', 'page')
     // "/" uses `end`, so Dashboard must NOT be active on /products.
@@ -39,7 +37,7 @@ describe('AppLayout with tenant routes', () => {
 
   it('navigates when a sidebar link is clicked', async () => {
     const user = userEvent.setup()
-    const router = await renderTenantAppAt('/products')
+    const router = await renderSignedInAt('/products')
 
     await user.click(screen.getByRole('link', { name: 'Categories' }))
 
@@ -49,7 +47,7 @@ describe('AppLayout with tenant routes', () => {
 
   it('opens and closes the mobile sidebar', async () => {
     const user = userEvent.setup()
-    await renderTenantAppAt('/products')
+    await renderSignedInAt('/products')
     const menuButton = screen.getByRole('button', { name: 'Open navigation' })
 
     expect(menuButton).toHaveAttribute('aria-expanded', 'false')
@@ -61,7 +59,7 @@ describe('AppLayout with tenant routes', () => {
   })
 
   it('shows a not-found page inside the layout for unknown paths', async () => {
-    await renderTenantAppAt('/does-not-exist')
+    await renderSignedInAt('/does-not-exist')
 
     expect(screen.getByText('Page not found')).toBeInTheDocument()
   })

@@ -1,9 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from 'react-router/dom'
 import './index.css'
 import { getAppContext } from './app/appContext'
 import { createAppRouter } from './app/router'
+import { ToastProvider } from './components/shared/toast/ToastProvider'
+import { createQueryClient } from './lib/queryClient'
 
 const rootElement = document.getElementById('root')
 
@@ -18,9 +21,15 @@ if (!rootElement) {
 const centralDomain = import.meta.env.VITE_CENTRAL_DOMAIN ?? 'localhost'
 const context = getAppContext(window.location.hostname, centralDomain)
 const router = createAppRouter(context, centralDomain)
+const queryClient = createQueryClient()
 
 createRoot(rootElement).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    {/* Providers wrap the whole app: the server-data cache and toast notifications. */}
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
+    </QueryClientProvider>
   </StrictMode>,
 )

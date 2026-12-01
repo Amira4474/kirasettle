@@ -3,6 +3,30 @@
 All notable changes to KiraSettle are recorded here.
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, each completed milestone bumps the minor version.
 
+## [0.5.0] - 2026-12-01
+
+Authentication and the platform console (Milestones 4 and 5 of [the project plan](docs/PROJECT_PLAN.md)).
+
+### Added: Milestone 4, authentication
+- Laravel Sanctum SPA authentication with HttpOnly session cookies and CSRF protection. No tokens in browser storage.
+- Separate sign-in for shop staff (`web` guard, tenant database) and platform admins (`platform` guard, central `platform_admins` table on `admin.localhost` only).
+- Staff roles (`admin`, `cashier`) and deactivation (`is_active`) through a new tenant migration.
+- Sessions bound to their tenant (`ScopeTenantSessions`); a session copied to another shop gets 403.
+- Login throttling per tenant, email and IP; generic error messages that don't reveal which accounts exist.
+- Commands: `tenants:create` now creates the first admin, plus new `tenants:add-user` and `platform:create-admin`. Passwords are generated and printed once.
+- Frontend: `AuthProvider` + `useAuth`, login pages with React Hook Form + Zod, server errors shown on fields, `RequireAuth` / `RequireRole` route guards, role-filtered sidebar, user menu with sign-out, automatic CSRF refresh on 419.
+
+### Added: Milestone 5, platform console
+- Console pages on `admin.localhost`: overview (shop counts, newest shops, recent activity), tenant list (search, status filter, pagination via the URL), shop details, migrations, audit log.
+- Create shops from the browser: database, tenant migrations and first admin, with the password shown once.
+- Suspend, reactivate and delete shops. Deleting is permanent and only allowed for suspended or failed shops, after typing the shop address.
+- Tenant migrations console: pending migrations per shop, run for one or all shops, and run history with output (`tenant_migration_runs`).
+- Central audit log (`platform_audit_logs`) of sign-ins and every tenant action, including those run from artisan.
+- TanStack Query for server data (cache, invalidation after changes), toast notifications, and native `<dialog>` modals.
+
+### Changed
+- Missing records on the API answer `{"message": "Not found."}` instead of exposing model class names.
+
 ## [0.3.0] - 2026-11-30
 
 First published version: development environment, design system and the multi-tenancy foundation (Milestones 1–3 of [the project plan](docs/PROJECT_PLAN.md)).

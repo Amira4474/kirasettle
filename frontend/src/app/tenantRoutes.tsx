@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router'
+import { Outlet, type RouteObject } from 'react-router'
 import {
   ChartColumn,
   LayoutDashboard,
@@ -15,11 +15,19 @@ import type { NavSection } from '../components/layout/types'
 import { NotFoundPage } from '../components/shared/NotFoundPage'
 import { PlaceholderPage } from '../components/shared/PlaceholderPage'
 import { RouteErrorPage } from '../components/shared/RouteErrorPage'
+import { AuthProvider } from '../features/auth/AuthProvider'
+import { RequireAuth } from '../features/auth/RequireAuth'
+import { RequireRole } from '../features/auth/RequireRole'
+import type { UserRole } from '../features/auth/types'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { TenantGate } from '../features/tenant/TenantGate'
 import { TenantLayout } from '../features/tenant/TenantLayout'
+import { TenantLoginPage } from '../features/tenant/TenantLoginPage'
 
-/** Sidebar for {tenant}.localhost. Role-based filtering (admin vs cashier) comes in Milestone 4. */
+/** Pages only shop administrators may open (sidebar links and routes both use this). */
+const ADMIN_ONLY: readonly UserRole[] = ['admin']
+
+/** Sidebar for {tenant}.localhost. Links with `roles` are hidden from other roles. */
 export const tenantNavigation: NavSection[] = [
   {
     items: [
@@ -40,36 +48,54 @@ export const tenantNavigation: NavSection[] = [
     title: 'People',
     items: [
       { label: 'Customers', to: '/customers', icon: Users },
-      { label: 'Users', to: '/users', icon: UserCog },
+      { label: 'Users', to: '/users', icon: UserCog, roles: ADMIN_ONLY },
     ],
   },
   {
     title: 'Insights',
     items: [
-      { label: 'Reports', to: '/reports', icon: ChartColumn },
-      { label: 'Settings', to: '/settings', icon: Settings },
+      { label: 'Reports', to: '/reports', icon: ChartColumn, roles: ADMIN_ONLY },
+      { label: 'Settings', to: '/settings', icon: Settings, roles: ADMIN_ONLY },
     ],
   },
 ]
 
-/** Pages that are placeholders for now: [path, title, description, milestone]. */
-const placeholderPages: Array<[path: string, title: string, description: string, milestone: string]> = [
-  ['pos', 'Point of Sale', 'Scan or search products and complete a sale.', 'M9'],
-  ['sales', 'Sales', 'Receipts, sale details and voids.', 'M10'],
-  ['products', 'Products', 'Your product catalogue, prices and SKUs.', 'M7'],
-  ['categories', 'Categories', 'Group products into categories.', 'M6'],
-  ['inventory', 'Inventory', 'Stock levels, stock-in and adjustments.', 'M8'],
-  ['customers', 'Customers', 'Customer records linked to sales.', 'M10'],
-  ['users', 'Users', 'Staff accounts and roles.', 'M11'],
-  ['reports', 'Reports', 'Sales by day, product and category.', 'M11'],
-  ['settings', 'Settings', 'Business name, currency and receipt details.', 'M10'],
+interface PlaceholderRoute {
+  path: string
+  title: string
+  description: string
+  milestone: string
+  roles?: readonly UserRole[]
+}
+
+/** Pages that are placeholders for now. */
+const placeholderPages: PlaceholderRoute[] = [
+  { path: 'pos', title: 'Point of Sale', description: 'Scan or search products and complete a sale.', milestone: 'M9' },
+  { path: 'sales', title: 'Sales', description: 'Receipts, sale details and voids.', milestone: 'M10' },
+  { path: 'products', title: 'Products', description: 'Your product catalogue, prices and SKUs.', milestone: 'M7' },
+  { path: 'categories', title: 'Categories', description: 'Group products into categories.', milestone: 'M6' },
+  { path: 'inventory', title: 'Inventory', description: 'Stock levels, stock-in and adjustments.', milestone: 'M8' },
+  { path: 'customers', title: 'Customers', description: 'Customer records linked to sales.', milestone: 'M10' },
+  { path: 'users', title: 'Users', description: 'Staff accounts and roles.', milestone: 'M11', roles: ADMIN_ONLY },
+  { path: 'reports', title: 'Reports', description: 'Sales by day, product and category.', milestone: 'M11', roles: ADMIN_ONLY },
+  { path: 'settings', title: 'Settings', description: 'Business name, currency and receipt details.', milestone: 'M10', roles: ADMIN_ONLY },
 ]
+
+function placeholderRoute({ path, title, description, milestone, roles }: PlaceholderRoute): RouteObject {
+  const page = <PlaceholderPage title={title} description={description} milestone={milestone} />
+  return { path, element: roles ? <RequireRole roles={roles}>{page}</RequireRole> : page }
+}
 
 /**
  * Route tree for a tenant's shop. `tenantSlug` comes from the subdomain.
  *
- * TenantGate loads the shop from the API first. Only an existing, active shop
- * gets the layout and pages; otherwise TenantGate shows a full-page message.
+ *   TenantGate                      ← shop exists and is active? (else a full-page message)
+ *   └─ AuthProvider (tenant)        ← who is signed in
+ *      ├─ /login                    ← public
+ *      └─ RequireAuth → TenantLayout
+ *         ├─ / (dashboard), /pos, /products, …
+ *         ├─ /users, /reports, /settings   ← RequireRole: admins only
+ *         └─ * not found
  */
 export function createTenantRoutes(tenantSlug: string, centralDomain: string): RouteObject[] {
   return [
@@ -77,17 +103,26 @@ export function createTenantRoutes(tenantSlug: string, centralDomain: string): R
       path: '/',
       element: (
         <TenantGate tenantSlug={tenantSlug} centralDomain={centralDomain}>
-          <TenantLayout navigation={tenantNavigation} />
+          <AuthProvider area="tenant">
+            <Outlet />
+          </AuthProvider>
         </TenantGate>
       ),
       errorElement: <RouteErrorPage />,
       children: [
-        { index: true, element: <DashboardPage /> },
-        ...placeholderPages.map(([path, title, description, milestone]) => ({
-          path,
-          element: <PlaceholderPage title={title} description={description} milestone={milestone} />,
-        })),
-        { path: '*', element: <NotFoundPage /> },
+        { path: 'login', element: <TenantLoginPage /> },
+        {
+          element: (
+            <RequireAuth>
+              <TenantLayout navigation={tenantNavigation} />
+            </RequireAuth>
+          ),
+          children: [
+            { index: true, element: <DashboardPage /> },
+            ...placeholderPages.map(placeholderRoute),
+            { path: '*', element: <NotFoundPage /> },
+          ],
+        },
       ],
     },
   ]

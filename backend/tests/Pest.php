@@ -31,10 +31,29 @@ pest()->extend(TestCase::class)
 |--------------------------------------------------------------------------
 */
 
-/** Provision a real tenant (database + migrations), the same way production does. */
-function createTenant(string $id, ?string $name = null): Tenant
+/** Password of the first admin created by createTenant(). */
+const TEST_ADMIN_PASSWORD = 'correct-horse-battery';
+
+/** Provision a real tenant (database + migrations + first admin), as production does. */
+function createTenant(string $id, ?string $name = null, string $adminEmail = 'owner@example.test'): Tenant
 {
-    return app(TenantProvisioningService::class)->provision($id, $name ?? ucfirst($id).' Store');
+    return app(TenantProvisioningService::class)->provision(
+        id: $id,
+        name: $name ?? ucfirst($id).' Store',
+        adminName: 'Owner',
+        adminEmail: $adminEmail,
+        adminPassword: TEST_ADMIN_PASSWORD,
+    );
+}
+
+/**
+ * Make the following requests look like they come from our SPA on $host.
+ * Sanctum only starts a session (cookies, CSRF, login) when the Referer
+ * matches the API's own host, exactly as a browser on that page would send.
+ */
+function fromSpa(string $host): \Tests\TestCase
+{
+    return test()->withHeaders(['Referer' => "http://{$host}/", 'Accept' => 'application/json']);
 }
 
 function tenantDatabaseExists(string $name): bool
@@ -69,4 +88,20 @@ function resetTenancy(): void
     foreach ($databases as $database) {
         DB::connection('mysql')->statement("DROP DATABASE `{$database}`");
     }
+}
+
+/** Sign in as a platform admin for the rest of the test (requests from the console SPA). */
+function signInPlatformAdmin(): \App\Models\Central\PlatformAdmin
+{
+    $admin = \App\Models\Central\PlatformAdmin::factory()->create(['name' => 'Console Admin']);
+    test()->actingAs($admin, 'platform');
+    fromSpa('admin.localhost');
+
+    return $admin;
+}
+
+/** Full URL of a platform console API endpoint, e.g. platformApi('/tenants'). */
+function platformApi(string $path): string
+{
+    return 'http://admin.localhost/api/v1/platform'.$path;
 }

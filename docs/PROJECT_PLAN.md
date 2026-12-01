@@ -1,6 +1,6 @@
 # KiraSettle — Project Plan (v0.4)
 
-> Status: **approved**. Milestones 1–3 implemented 2026-11-30.
+> Status: **approved**. Milestones 1–3 implemented 2026-11-30, Milestones 4–5 on 2026-12-01.
 > Date: 2026-11-30
 > v0.3: multi-tenancy in MVP; served on http://localhost (port 80); Pest for backend tests (decisions 2026-11-30).
 
@@ -63,9 +63,9 @@ Platform admins and tenant users are **different models with different auth guar
 |---|---|
 | P1 | Platform admin login/logout (separate guard) |
 | P2 | Tenant list: name, subdomain, status, created date, schema version |
-| P3 | **Create tenant**: name, subdomain, first admin's name/email/password. Creates the DB, runs tenant migrations, then seeds the admin user and default settings. |
+| P3 | **Create tenant** *(built in M5; the first admin's password is generated and shown once)*: name, subdomain, first admin's name/email/password. Creates the DB, runs tenant migrations, then seeds the admin user and default settings. |
 | P4 | Suspend / reactivate a tenant. A suspended tenant's API returns `403 tenant_suspended`. |
-| P5 | Delete a tenant: typed-name confirmation, then drop the DB (soft-delete first, purge later) |
+| P5 | Delete a tenant: typed-name confirmation, then drop the DB. *(As built in M5: permanent, but only for suspended or failed shops, so it takes two deliberate steps. Soft-delete with a delayed purge is post-MVP.)* |
 | P6 | **Migrations console**: show pending tenant migrations per tenant, and run them for one or all tenants. Results are recorded in `tenant_migration_runs`. |
 | P7 | Platform overview: tenant counts by status, recently created tenants |
 
@@ -273,7 +273,7 @@ Notes:
 | POST | `/platform/auth/login` · `/platform/auth/logout` · GET `/platform/auth/me` | guard `platform` |
 | GET | `/platform/overview` | platform |
 | GET/POST | `/platform/tenants` · GET/PATCH/DELETE `/platform/tenants/{id}` | platform |
-| POST | `/platform/tenants/{id}/suspend` · `/activate` · `/retry-provisioning` | platform |
+| POST | `/platform/tenants/{id}/suspend` · `/activate` | platform |
 | GET | `/platform/migrations/status` (pending per tenant) | platform |
 | POST | `/platform/migrations/run` (`{tenant_ids?: string[]}`; all if omitted) | platform |
 | GET | `/platform/migrations/runs` | platform |
@@ -311,7 +311,7 @@ Notes:
 | **M2** | Design system basics: Tailwind, layouts, Sidebar/Topbar, Button/Input/Card, **context detection + two router skeletons** | Props and typing, `children`, composition, React Router, discriminated unions |
 | **M3** | **Tenancy foundation** (mostly backend): install stancl, central vs tenant migrations, `tenants:create` artisan command, subdomain identification, suspended/not-found handling, **isolation tests**. The frontend shows the tenant name from `/tenant`. | Fetching with `useEffect`, loading/error states, typing API responses |
 | **M4** | Auth: platform guard and tenant guard, Sanctum SPA, ScopeSessions, login forms, ProtectedRoute, role guards | Context, custom hooks, RHF + Zod, mapping 422s to fields |
-| **M5** | **Platform console**: tenant list, create-tenant wizard (provisioning), suspend/activate/delete, migrations console, audit log | Multi-step forms, confirmation dialogs, polling status |
+| **M5** | **Platform console**: tenant list, create-tenant wizard (provisioning), suspend/activate/delete, migrations console, audit log | Multi-step forms, confirmation dialogs, polling status | *(As built: TanStack Query was introduced here instead of M6, because the console's lists and mutations are where hand-written fetching stops scaling. A failed shop is deleted and recreated instead of having a "retry provisioning" action.)*
 | **M6** | Categories CRUD (fetched by hand first, then refactored to TanStack Query) | Generics (`Paginated<T>`), queries/mutations, invalidation |
 | **M7** | Products: search, filters, pagination, toasts | Derived state, debouncing, URL params as state |
 | **M8** | Inventory: stock-in, adjustments, history, low-stock | Pattern reuse, modal forms |
@@ -397,10 +397,17 @@ You run one Docker project at a time, so every project can own `http://localhost
 
 ### Sanctum and session configuration
 
-- `SANCTUM_STATEFUL_DOMAINS=localhost,*.localhost`
-- `SESSION_DOMAIN=null` (host-only cookies, so each tenant subdomain has its own cookie jar)
-- `ScopeSessions` adds a server-side check on top of that.
-- `config/tenancy.php` → `central_domains = ['admin.localhost', 'localhost']`
+*As built in M4:*
+
+- **Stateful origin:** `config/sanctum.php` uses Sanctum's *current request host* placeholder. Because the SPA and API always share a host, every subdomain is stateful automatically, with no wildcard list. `SANCTUM_STATEFUL_DOMAINS` can still add extra domains.
+- **Host-only cookies:** `SESSION_DOMAIN=null`, so each tenant subdomain has its own cookie jar.
+- **Where sessions, cache and queue live:** in the **central** database, pinned in `config/session.php`, `cache.php` and `queue.php`. Tenancy switches the default connection to the tenant DB, which has none of these tables.
+- **Session scoping:** `ScopeTenantSessions` (stancl's `ScopeSessions` with a no-session guard) ties each session to its tenant, and a session presented to another tenant gets 403.
+- **Middleware order on tenant routes:** tenancy → Sanctum (session + CSRF) → `ScopeTenantSessions` → `AuthenticateSession` → `auth:web`. This is enforced through the middleware priority list in `TenancyServiceProvider`. Sanctum's own `authenticate_session` is set to `null`, so the tenant check runs first.
+- **Guards:** `web` for tenant staff (tenant DB `users`) and `platform` for platform admins (central `platform_admins`). Platform routes exist only on `TENANCY_PLATFORM_DOMAIN` (admin.localhost).
+- **Login throttling:** 5 failed attempts per minute per *scope + email + IP*. The scope is `tenant:<id>` or `platform`, because the cache is shared centrally.
+- **Accounts:** created by artisan commands with a generated password shown once (`tenants:create`, `tenants:add-user`, `platform:create-admin`). There is no public sign-up.
+- `config/tenancy.php` → `central_domains = ['localhost', 'admin.localhost']`
 
 ### Useful commands (README at M1)
 
@@ -408,7 +415,9 @@ You run one Docker project at a time, so every project can own `http://localhost
 docker compose up -d --build
 docker compose exec php php artisan migrate                 # central
 docker compose exec php php artisan tenants:migrate         # all tenants
-docker compose exec php php artisan tenants:create acme "Acme Mart"        # our command (M3); first admin user added in M4
+docker compose exec php php artisan tenants:create acme "Acme Mart" owner@acme.test   # shop + DB + first admin (prints password)
+docker compose exec php php artisan tenants:add-user acme cashier@acme.test "Siti" --role=cashier
+docker compose exec php php artisan platform:create-admin you@kirasettle.test "Your Name"
 docker compose exec php php artisan tenants:set-status acme suspended     # or active
 docker compose logs -f php
 docker compose down        # keep data

@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\Tenant\AuthController;
 use App\Http\Controllers\Api\Tenant\CurrentTenantController;
 use App\Http\Middleware\InitializeTenancyBySubdomain;
+use App\Http\Middleware\ScopeTenantSessions;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\AuthenticateSession;
 
 /*
 | TENANT API routes: served on {tenant}.localhost/api/v1/...
@@ -13,13 +16,25 @@ use Illuminate\Support\Facades\Route;
 | App\Providers\TenancyServiceProvider (not by bootstrap/app.php), so the
 | "api" middleware group is applied explicitly.
 |
+| Middleware order (enforced by priority in TenancyServiceProvider):
+|   identify tenant → Sanctum session/CSRF → bind session to tenant
+|   → AuthenticateSession (log out if the password changed) → auth
+|
 | Central routes (routes/api.php) stay on the central database. A request to
 | a tenant route on a central host (localhost, admin.localhost) gets a 404.
 */
 
-Route::middleware(['api', InitializeTenancyBySubdomain::class])
+Route::middleware(['api', InitializeTenancyBySubdomain::class, ScopeTenantSessions::class, AuthenticateSession::class])
     ->prefix('api/v1')
     ->name('tenant.')
     ->group(function () {
+        // Public
         Route::get('/tenant', CurrentTenantController::class)->name('current');
+        Route::post('/auth/login', [AuthController::class, 'login'])->name('auth.login');
+
+        // Signed-in tenant staff ("web" guard = tenant users)
+        Route::middleware('auth:web')->group(function () {
+            Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
+            Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+        });
     });

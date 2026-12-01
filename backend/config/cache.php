@@ -41,9 +41,11 @@ return [
 
         'database' => [
             'driver' => 'database',
-            'connection' => env('DB_CACHE_CONNECTION'),
+            // KiraSettle: central database (see config/session.php). Cache keys used
+            // in tenant context must include the tenant id; no cache tenancy bootstrapper yet.
+            'connection' => env('DB_CACHE_CONNECTION', env('DB_CONNECTION', 'mysql')),
             'table' => env('DB_CACHE_TABLE', 'cache'),
-            'lock_connection' => env('DB_CACHE_LOCK_CONNECTION'),
+            'lock_connection' => env('DB_CACHE_LOCK_CONNECTION', env('DB_CONNECTION', 'mysql')),
             'lock_table' => env('DB_CACHE_LOCK_TABLE'),
         ],
 

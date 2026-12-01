@@ -3,8 +3,10 @@
 namespace App\Services\Platform;
 
 use App\Enums\TenantStatus;
+use App\Enums\UserRole;
 use App\Exceptions\TenantProvisioningFailed;
 use App\Models\Central\Tenant;
+use App\Models\User;
 use App\Rules\TenantId;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -20,28 +22,50 @@ use Throwable;
  *   1. central records: tenants row (status "provisioning") + domains row
  *   2. CREATE DATABASE tenant_<id>
  *   3. run database/migrations/tenant inside it
- *   4. status "active", or "failed" with the error if steps 2–3 threw
+ *   4. create the shop's first admin user inside it
+ *   5. status "active", or "failed" with the error if steps 2–4 threw
  *
  * The steps run here, explicitly, instead of in stancl's TenantCreated event
  * pipeline, so the status is always recorded and a failure is never silent.
  *
- * Used by `php artisan tenants:create` now, and the platform console in Milestone 5.
+ * Used by `php artisan tenants:create` and the platform console (POST /platform/tenants).
  * Runs synchronously (a few seconds); a queued version is a post-MVP improvement.
  */
 class TenantProvisioningService
 {
+    public function __construct(private readonly AuditLogger $audit) {}
+
+    /**
+     * Validation rules for a new tenant, keyed like the console's form fields.
+     * Shared with App\Http\Requests\Platform\StoreTenantRequest: one source of truth.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function rules(): array
+    {
+        return [
+            'id' => ['required', 'string', new TenantId, Rule::unique(Tenant::class, 'id'), Rule::unique(Domain::class, 'domain')],
+            'name' => ['required', 'string', 'max:255'],
+            'admin_name' => ['required', 'string', 'max:255'],
+            'admin_email' => ['required', 'email', 'max:255'],
+        ];
+    }
+
     /**
      * @throws \Illuminate\Validation\ValidationException  invalid or duplicate id/name
      * @throws TenantProvisioningFailed  the database could not be created or migrated
      */
-    public function provision(string $id, string $name): Tenant
+    public function provision(string $id, string $name, string $adminName, string $adminEmail, string $adminPassword): Tenant
     {
         // Validate here, at the lowest level, not only in the command or form:
         // the id ends up inside CREATE DATABASE (see App\Rules\TenantId).
-        Validator::make(compact('id', 'name'), [
-            'id' => ['required', new TenantId, Rule::unique(Tenant::class, 'id'), Rule::unique(Domain::class, 'domain')],
-            'name' => ['required', 'string', 'max:255'],
-        ])->validate();
+        Validator::make([
+            'id' => $id,
+            'name' => $name,
+            'admin_name' => $adminName,
+            'admin_email' => $adminEmail,
+            'admin_password' => $adminPassword,
+        ], [...self::rules(), 'admin_password' => ['required', 'string', 'min:12']])->validate();
 
         $tenant = Tenant::create([
             'id' => $id,
@@ -57,25 +81,37 @@ class TenantProvisioningService
             // cannot share one transaction. The status column records progress instead.
             dispatch_sync(new CreateDatabase($tenant));
             dispatch_sync(new MigrateDatabase($tenant));
-        } catch (Throwable $e) {
+
+            // The jobs ran on a fresh copy of the tenant (SerializesModels reloads it)
+            // and saved the generated database name into `data`. Reload, or this
+            // stale copy would overwrite `data` and lose that name on the next save.
             $tenant->refresh();
+
+            // run() switches to the tenant database for the callback, then back.
+            $tenant->run(fn () => User::create([
+                'name' => $adminName,
+                'email' => $adminEmail,
+                'password' => $adminPassword, // hashed by the model's "hashed" cast
+                'role' => UserRole::Admin,
+            ]));
+        } catch (Throwable $e) {
+            $tenant->refresh(); // see above
             $tenant->update([
                 'status' => TenantStatus::Failed,
                 'provisioning_error' => Str::limit($e->getMessage(), 2000),
             ]);
 
+            $this->audit->record('tenant.provisioning_failed', $tenant, ['error' => $tenant->provisioning_error]);
+
             throw TenantProvisioningFailed::for($tenant, $e);
         }
-
-        // The jobs ran on a fresh copy of the tenant (SerializesModels reloads it) and
-        // saved the generated database name into `data`. Reload before updating, or
-        // this stale copy would overwrite `data` and lose that name.
-        $tenant->refresh();
 
         $tenant->update([
             'status' => TenantStatus::Active,
             'provisioning_error' => null,
         ]);
+
+        $this->audit->record('tenant.created', $tenant, ['name' => $tenant->name, 'admin_email' => $adminEmail]);
 
         return $tenant;
     }

@@ -38,9 +38,18 @@ return [
     */
 
     'guards' => [
+        // Tenant staff (admin / cashier) on {tenant}.localhost.
+        // App\Models\User lives in each tenant's own database.
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+        ],
+
+        // KiraSettle platform admins on admin.localhost (central database).
+        // A separate guard and table: a tenant login can never become a platform login.
+        'platform' => [
+            'driver' => 'session',
+            'provider' => 'platform_admins',
         ],
     ],
 
@@ -65,6 +74,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'platform_admins' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\Central\PlatformAdmin::class,
         ],
 
         // 'users' => [

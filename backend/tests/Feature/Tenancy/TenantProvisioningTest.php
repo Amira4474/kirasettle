@@ -1,9 +1,12 @@
 <?php
 
 use App\Enums\TenantStatus;
+use App\Enums\UserRole;
 use App\Exceptions\TenantProvisioningFailed;
 use App\Models\Central\Tenant;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
@@ -23,6 +26,17 @@ it('creates the tenant database, runs tenant migrations and activates the tenant
     expect($tenant->run(fn () => Schema::hasTable('users')))->toBeTrue();
     // ...and not in the central database.
     expect(Schema::connection('mysql')->hasTable('users'))->toBeFalse();
+});
+
+it('creates the first admin user inside the tenant database', function () {
+    $tenant = createTenant('acme', adminEmail: 'owner@acme.test');
+
+    $admin = $tenant->run(fn () => User::sole());
+
+    expect($admin->email)->toBe('owner@acme.test')
+        ->and($admin->role)->toBe(UserRole::Admin)
+        ->and($admin->is_active)->toBeTrue()
+        ->and(Hash::check(TEST_ADMIN_PASSWORD, $admin->password))->toBeTrue();
 });
 
 it('stores the database name so it does not depend on configuration later', function () {

@@ -2,15 +2,16 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\TenantStatus;
+use App\Exceptions\TenantActionNotAllowed;
 use App\Models\Central\Tenant;
+use App\Services\Platform\TenantLifecycleService;
 use Illuminate\Console\Command;
 
 /**
  * php artisan tenants:set-status acme suspended
  *
- * Suspends or reactivates a tenant. Developer tool until the platform
- * console exists (Milestone 5), useful for trying the "suspended" screen.
+ * Suspends or reactivates a tenant: the same service (and audit log entry)
+ * as the platform console's buttons.
  */
 class SetTenantStatusCommand extends Command
 {
@@ -20,7 +21,7 @@ class SetTenantStatusCommand extends Command
 
     protected $description = 'Suspend or reactivate a tenant';
 
-    public function handle(): int
+    public function handle(TenantLifecycleService $lifecycle): int
     {
         $tenant = Tenant::find($this->argument('id'));
         if (! $tenant) {
@@ -29,24 +30,19 @@ class SetTenantStatusCommand extends Command
             return self::FAILURE;
         }
 
-        // tryFrom returns null instead of throwing for an unknown value.
-        $status = TenantStatus::tryFrom((string) $this->argument('status'));
-        $allowed = [TenantStatus::Active, TenantStatus::Suspended];
-        if (! in_array($status, $allowed, true)) {
-            $this->components->error('Status must be "active" or "suspended".');
+        try {
+            match ($this->argument('status')) {
+                'suspended' => $lifecycle->suspend($tenant),
+                'active' => $lifecycle->activate($tenant),
+                default => throw new TenantActionNotAllowed('Status must be "active" or "suspended".'),
+            };
+        } catch (TenantActionNotAllowed $e) {
+            $this->components->error($e->getMessage());
 
             return self::FAILURE;
         }
 
-        // Only tenants that finished provisioning can switch between active and suspended.
-        if (! in_array($tenant->status, $allowed, true)) {
-            $this->components->error("Tenant [{$tenant->id}] is \"{$tenant->status->value}\" and cannot be changed this way.");
-
-            return self::FAILURE;
-        }
-
-        $tenant->update(['status' => $status]);
-        $this->components->info("Tenant [{$tenant->id}] is now \"{$status->value}\".");
+        $this->components->info("Tenant [{$tenant->id}] is now \"{$tenant->status->value}\".");
 
         return self::SUCCESS;
     }

@@ -11,6 +11,11 @@ export interface NavItem {
    * active on every page, because every path starts with "/".
    */
   end?: boolean
+  /**
+   * Only show the link to these roles. Omit for "everyone". Plain strings here,
+   * so the layout stays independent of the auth feature's role type.
+   */
+  roles?: readonly string[]
 }
 
 /** A titled group of sidebar links, e.g. "Catalogue". */

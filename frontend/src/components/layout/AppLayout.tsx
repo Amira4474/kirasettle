@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Outlet } from 'react-router'
 import type { BadgeTone } from '../ui/Badge'
 import { Sidebar } from './Sidebar'
@@ -10,6 +10,7 @@ interface AppLayoutProps {
   brandSubtitle: string
   contextLabel: string
   contextTone: BadgeTone
+  userMenu?: ReactNode
 }
 
 /**
@@ -19,7 +20,7 @@ interface AppLayoutProps {
  * <Outlet /> is where React Router renders the matched child route. The layout
  * stays mounted while you navigate, and only the Outlet's content changes.
  */
-export function AppLayout({ navigation, brandSubtitle, contextLabel, contextTone }: AppLayoutProps) {
+export function AppLayout({ navigation, brandSubtitle, contextLabel, contextTone, userMenu }: AppLayoutProps) {
   // Mobile sidebar visibility. It lives here, in the closest common parent of
   // Sidebar (which shows it) and Topbar (whose button opens it).
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
@@ -61,6 +62,7 @@ export function AppLayout({ navigation, brandSubtitle, contextLabel, contextTone
           onMenuClick={() => setIsSidebarOpen(true)}
           contextLabel={contextLabel}
           contextTone={contextTone}
+          userMenu={userMenu}
         />
         <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <Outlet />

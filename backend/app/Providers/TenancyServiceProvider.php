@@ -34,13 +34,9 @@ class TenancyServiceProvider extends ServiceProvider
             Events\UpdatingTenant::class => [],
             Events\TenantUpdated::class => [],
             Events\DeletingTenant::class => [],
-            Events\TenantDeleted::class => [
-                JobPipeline::make([
-                    Jobs\DeleteDatabase::class,
-                ])->send(function (Events\TenantDeleted $event) {
-                    return $event->tenant;
-                })->shouldBeQueued(false), // `false` by default, but you probably want to make this `true` for production.
-            ],
+            // KiraSettle: no pipeline here either. App\Services\Platform\TenantLifecycleService
+            // drops the database itself (only if it exists: a failed tenant may have none).
+            Events\TenantDeleted::class => [],
 
             // Domain events
             Events\CreatingDomain::class => [],
@@ -147,5 +143,20 @@ class TenancyServiceProvider extends ServiceProvider
         foreach (array_reverse($tenancyMiddleware) as $middleware) {
             $this->app[\Illuminate\Contracts\Http\Kernel::class]->prependToMiddlewarePriority($middleware);
         }
+
+        // KiraSettle: Sanctum's stateful middleware (session, CSRF, AuthenticateSession)
+        // comes from the "api" group, so it would normally run BEFORE the route's
+        // tenancy middleware. AuthenticateSession loads the logged-in user, and before
+        // tenancy that query would hit the central database (no users table there).
+        // Priority order: identify tenant → start session → bind session to tenant.
+        $kernel = $this->app[\Illuminate\Contracts\Http\Kernel::class];
+        $kernel->addToMiddlewarePriorityAfter(
+            \App\Http\Middleware\InitializeTenancyBySubdomain::class,
+            \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+        );
+        $kernel->addToMiddlewarePriorityAfter(
+            \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+            \App\Http\Middleware\ScopeTenantSessions::class,
+        );
     }
 }
