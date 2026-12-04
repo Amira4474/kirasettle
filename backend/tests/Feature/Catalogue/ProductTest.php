@@ -159,3 +159,13 @@ it("keeps each shop's products separate", function () {
     $this->getJson(tenantApi('bravo', '/products'))->assertJsonPath('meta.total', 0);
     $this->getJson(tenantApi('bravo', "/products/{$alphaProduct->id}"))->assertNotFound();
 });
+
+it('pages by the requested size, up to 100', function () {
+    $acme = createTenant('acme');
+    $acme->run(fn () => Product::factory()->count(20)->create());
+    signInTenantUser($acme, UserRole::Cashier);
+
+    $this->getJson(tenantApi('acme', '/products?per_page=48'))->assertJsonPath('meta.per_page', 48)->assertJsonCount(20, 'data');
+    $this->getJson(tenantApi('acme', '/products'))->assertJsonPath('meta.per_page', 15);
+    $this->getJson(tenantApi('acme', '/products?per_page=500'))->assertJsonValidationErrors(['per_page']);
+});

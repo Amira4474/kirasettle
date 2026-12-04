@@ -27,4 +27,6 @@ export interface ProductListParams {
   status: '' | 'active' | 'inactive'
   lowStock: boolean
   page: number
+  /** Default 15; the POS grid asks for more. */
+  perPage?: number
 }

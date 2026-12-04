@@ -3,6 +3,22 @@
 All notable changes to KiraSettle are recorded here.
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, each completed milestone bumps the minor version.
 
+## [1.0.0] - 2026-12-04
+
+### Added: Milestone 12, hardening
+- GitHub Actions CI: backend tests on a MySQL 8.4 service, frontend lint, type check, tests and production build, on every push and pull request.
+- `php artisan kirasettle:demo [--id] [--fresh]`: a reproducible demo shop (catalogue, stock, staff, customers, three weeks of sales, a void) built through the real services, with a test that checks every product's ledger balances.
+- Error boundaries: a crashing page shows an error inside the layout (navigation keeps working); an app-level boundary catches errors outside the router.
+- Accessibility: automated axe-core checks on the main pages, a "Skip to main content" link, focus moved to the main content after navigation, page titles, `<main>` landmarks on stand-alone screens, contrast fixes (no `slate-400` text).
+- Phone-sized POS: a fixed checkout bar with item count, total, "View cart" and Checkout.
+- POS product grid loads 48 products and says when more exist (`per_page` on the products API).
+- Screenshots (`docs/screenshots`, regenerated with `capture.mjs` + Playwright); portfolio README; `docs/DEVELOPMENT.md` and `docs/DEPLOYMENT.md`.
+
+### Changed
+- Backend tests 3.3× faster (630 s → 190 s): tenant databases are copied from a migrated template (`TenantSchemaInstaller` interface, real migrations kept for the provisioning tests), and central tables are emptied with `DELETE` instead of `TRUNCATE`.
+- Local MySQL relaxes crash durability for speed (development only; see DEPLOYMENT.md).
+- Frontend async test queries wait up to 5 s (fixes timing-dependent failures under parallel load).
+
 ## [0.11.0] - 2026-12-01
 
 Dashboard, reports and user management (Milestone 11 of [the project plan](docs/PROJECT_PLAN.md)).

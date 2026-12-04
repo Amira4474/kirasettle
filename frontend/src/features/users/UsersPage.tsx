@@ -50,7 +50,7 @@ export function UsersPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {usersQuery.data.data.map((user) => (
-                  <tr key={user.id} className={user.is_active ? undefined : 'text-slate-400'}>
+                  <tr key={user.id} className={user.is_active ? undefined : 'text-slate-500'}>
                     <Td className="font-medium text-slate-900">
                       {user.name}
                       {user.id === me.id && <span className="ml-2 text-xs font-normal text-slate-500">(you)</span>}

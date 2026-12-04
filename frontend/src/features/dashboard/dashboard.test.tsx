@@ -45,8 +45,7 @@ describe('Dashboard', () => {
     renderApp(tenantContext, '/')
     const user = userEvent.setup()
 
-    // The chart library is lazy-loaded; its first import in a test run can take over a second.
-    await user.click(await screen.findByText('Show as table', {}, { timeout: 5000 }))
+    await user.click(await screen.findByText('Show as table'))
     const table = screen.getByRole('table', { name: 'Revenue per day, last 7 days' })
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(7)

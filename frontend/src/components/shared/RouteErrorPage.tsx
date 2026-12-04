@@ -19,7 +19,7 @@ export function RouteErrorPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <main className="flex min-h-screen items-center justify-center p-6">
       <div role="alert" className="max-w-md rounded-xl border border-red-200 bg-white p-6 text-center shadow-sm">
         <OctagonAlert className="mx-auto size-10 text-red-500" aria-hidden="true" />
         <h1 className="mt-4 text-lg font-semibold text-slate-900">Unexpected error</h1>
@@ -29,6 +29,6 @@ export function RouteErrorPage() {
           Reload the app
         </a>
       </div>
-    </div>
+    </main>
   )
 }

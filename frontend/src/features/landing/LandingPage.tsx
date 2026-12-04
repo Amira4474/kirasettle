@@ -34,7 +34,7 @@ export function LandingPage({ centralDomain }: LandingPageProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
+    <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
       <Brand subtitle="Retail POS & Inventory" />
       <h1 className="mt-8 max-w-xl text-center text-3xl font-semibold tracking-tight text-slate-900">
         Point of sale and stock control for growing shops
@@ -77,6 +77,6 @@ export function LandingPage({ centralDomain }: LandingPageProps) {
           </div>
         </Card>
       </div>
-    </div>
+    </main>
   )
 }

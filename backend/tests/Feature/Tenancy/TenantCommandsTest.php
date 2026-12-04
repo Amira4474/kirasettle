@@ -69,3 +69,26 @@ it('creates a platform admin in the central database', function () {
 
     expect(PlatformAdmin::where('email', 'staff@kirasettle.test')->exists())->toBeTrue();
 });
+
+it('creates a consistent demo shop', function () {
+    $this->artisan('kirasettle:demo', ['--id' => 'demo-shop'])->expectsOutputToContain('Demo shop ready')->assertSuccessful();
+
+    $tenant = Tenant::find('demo-shop');
+    [$products, $unbalanced, $sales, $newest] = $tenant->run(fn () => [
+        \App\Models\Product::count(),
+        // Every product's stock must equal the sum of its ledger movements.
+        \App\Models\Product::query()->whereRaw('stock_quantity <> (SELECT COALESCE(SUM(quantity), 0) FROM stock_movements WHERE product_id = products.id)')->count(),
+        \App\Models\Sale::count(),
+        \App\Models\Sale::max('created_at'),
+    ]);
+
+    expect($tenant->status)->toBe(TenantStatus::Active)
+        ->and($products)->toBe(18)
+        ->and($unbalanced)->toBe(0)
+        ->and($sales)->toBeGreaterThan(100)
+        // The sales lead up to today: the dashboard's "last 7 days" must have data.
+        ->and(\Illuminate\Support\Carbon::parse($newest)->greaterThan(now()->subDays(2)))->toBeTrue();
+
+    // Running it again without --fresh refuses instead of duplicating data.
+    $this->artisan('kirasettle:demo', ['--id' => 'demo-shop'])->assertFailed();
+});

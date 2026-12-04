@@ -2,7 +2,6 @@
 
 use App\Models\Central\Tenant;
 use App\Services\Platform\TenantProvisioningService;
-use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -13,16 +12,16 @@ use Tests\TestCase;
 |
 | Feature tests run against MySQL (kirasettle_testing, see phpunit.xml).
 |
-| DatabaseTruncation, not RefreshDatabase: RefreshDatabase wraps each test in a
-| transaction and rolls it back, but CREATE DATABASE (tenant provisioning)
-| makes MySQL commit implicitly, which would break that rollback.
-| DatabaseTruncation migrates once, then empties the central tables before
-| each test.
+| RefreshesCentralDatabase (tests/Support), not RefreshDatabase: RefreshDatabase
+| wraps each test in a transaction and rolls it back, but CREATE DATABASE (tenant
+| provisioning) makes MySQL commit implicitly, which would break that rollback.
+| It migrates once, then empties the central tables (DELETE) before each test.
+| Tenant databases come from a migrated template (tests/Support/TemplateSchemaInstaller).
 |
 */
 
 pest()->extend(TestCase::class)
-    ->use(DatabaseTruncation::class)
+    ->use(\Tests\Support\RefreshesCentralDatabase::class)
     ->in('Feature');
 
 /*

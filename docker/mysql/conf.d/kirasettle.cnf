@@ -6,3 +6,14 @@ performance_schema = OFF
 max_connections = 50
 character-set-server = utf8mb4
 collation-server = utf8mb4_unicode_ci
+
+# LOCAL DEVELOPMENT ONLY: trade crash durability for speed.
+# With the defaults, every DDL statement (CREATE TABLE, CREATE DATABASE) waits
+# for several fsyncs, which are slow through Docker on WSL; the test suite
+# creates hundreds of tables. At worst, a container crash loses the last
+# second of writes, which doesn't matter for a dev/test database.
+# A production server must keep the defaults (see docs/DEPLOYMENT.md).
+innodb_flush_log_at_trx_commit = 2
+sync_binlog = 0
+skip-log-bin
+innodb_doublewrite = OFF

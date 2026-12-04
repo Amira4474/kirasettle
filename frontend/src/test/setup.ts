@@ -2,8 +2,17 @@
  * Runs before every test file (configured in vite.config.ts → test.setupFiles).
  */
 import '@testing-library/jest-dom/vitest' // adds matchers: toBeInTheDocument, toBeDisabled, toHaveAttribute...
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+
+/*
+ * findBy… / waitFor wait up to 1 s by default. A page here only renders after
+ * three requests (tenant → signed-in user → page data); with many test files
+ * running in parallel (and on CI runners) that can take longer, which made
+ * random tests fail. A longer limit costs nothing when tests pass: the wait
+ * ends as soon as the element appears.
+ */
+configure({ asyncUtilTimeout: 5000 })
 
 afterEach(() => {
   // Unmount components rendered by the previous test so tests don't affect each other.

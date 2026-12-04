@@ -81,13 +81,14 @@ export function PosPage() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
+    // pb-24 on small screens: room for the fixed checkout bar at the bottom.
+    <div className="grid gap-6 pb-24 lg:grid-cols-[1fr_24rem] lg:pb-0">
       <section aria-label="Find products" className="space-y-4">
         <BarcodeForm inputRef={barcodeInput} onFound={(product) => dispatch({ type: 'add', product })} />
         <ProductPicker onPick={(product) => dispatch({ type: 'add', product })} />
       </section>
 
-      <section aria-label="Cart" className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-24 lg:h-[calc(100vh-8rem)]">
+      <section id="cart" aria-label="Cart" className="flex scroll-mt-20 flex-col rounded-xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-24 lg:h-[calc(100vh-8rem)]">
         <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-900">Cart</h2>
           <span className="text-sm text-slate-500">{totals.itemCount} item(s)</span>
@@ -145,6 +146,24 @@ export function PosPage() {
           </Button>
         </div>
       </section>
+
+      {/*
+        Small screens: the cart sits below the product grid, out of sight. This
+        bar keeps the count and total visible and checkout one tap away.
+      */}
+      {cart.lines.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-slate-200 bg-white px-4 py-3 shadow-lg lg:hidden">
+          <a href="#cart" className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-slate-900">
+              {totals.itemCount} item(s) · {formatMoney(totals.total)}
+            </span>
+            <span className="text-xs font-medium text-brand-700">View cart</span>
+          </a>
+          <Button icon={Wallet} onClick={() => setIsPaying(true)}>
+            Checkout
+          </Button>
+        </div>
+      )}
 
       {isPaying && (
         <PaymentDialog
@@ -231,12 +250,16 @@ function BarcodeForm({ inputRef, onFound }: BarcodeFormProps) {
   )
 }
 
+/** Products shown in the POS grid at once (the API allows up to 100). */
+const POS_PAGE_SIZE = 48
+
 function ProductPicker({ onPick }: { onPick: (product: Product) => void }) {
   const formatMoney = useFormatMoney()
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search)
   // Only active products can be sold.
-  const productsQuery = useProductsQuery({ search: debouncedSearch, categoryId: '', status: 'active', lowStock: false, page: 1 })
+  const productsQuery = useProductsQuery({ search: debouncedSearch, categoryId: '', status: 'active', lowStock: false, page: 1, perPage: POS_PAGE_SIZE })
+  const meta = productsQuery.data?.meta
 
   return (
     <div>
@@ -267,6 +290,12 @@ function ProductPicker({ onPick }: { onPick: (product: Product) => void }) {
             })}
           </ul>
           {productsQuery.data?.data.length === 0 && <p className="text-sm text-slate-500">No active products match.</p>}
+          {/* Never let a product silently "not exist": say when the grid isn't showing everything. */}
+          {meta && meta.total > meta.per_page && (
+            <p className="mt-3 text-sm text-slate-500">
+              Showing {meta.per_page} of {meta.total} products. Search or scan to find the others.
+            </p>
+          )}
         </QueryState>
       </div>
     </div>

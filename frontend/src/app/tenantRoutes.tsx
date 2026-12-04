@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import type { NavSection } from '../components/layout/types'
 import { NotFoundPage } from '../components/shared/NotFoundPage'
+import { PageErrorState } from '../components/shared/PageErrorState'
 import { RouteErrorPage } from '../components/shared/RouteErrorPage'
 import { AuthProvider } from '../features/auth/AuthProvider'
 import { RequireAuth } from '../features/auth/RequireAuth'
@@ -103,33 +104,40 @@ export function createTenantRoutes(tenantSlug: string, centralDomain: string): R
             </RequireAuth>
           ),
           children: [
-            { index: true, element: <DashboardPage /> },
-            { path: 'pos', element: <PosPage /> },
-            { path: 'sales', element: <SalesPage /> },
-            { path: 'sales/:saleId', element: <SaleDetailPage /> },
-            { path: 'customers', element: <CustomersPage /> },
-            { path: 'reports', element: <RequireRole roles={ADMIN_ONLY}><ReportsPage /></RequireRole> },
-            { path: 'users', element: <RequireRole roles={ADMIN_ONLY}><UsersPage /></RequireRole> },
             {
-              path: 'settings',
-              element: (
-                <RequireRole roles={ADMIN_ONLY}>
-                  <SettingsPage />
-                </RequireRole>
-              ),
-            },
-            { path: 'categories', element: <CategoriesPage /> },
-            { path: 'products', element: <ProductsPage /> },
-            {
-              // Nested layout route: InventoryLayout renders the tabs, children render inside it.
-              path: 'inventory',
-              element: <InventoryLayout />,
+              // Pathless route with its own errorElement: a page that crashes
+              // shows the error INSIDE the layout, and the sidebar keeps working.
+              errorElement: <PageErrorState />,
               children: [
-                { index: true, element: <StockLevelsPage /> },
-                { path: 'movements', element: <MovementsPage /> },
+                { index: true, element: <DashboardPage /> },
+                { path: 'pos', element: <PosPage /> },
+                { path: 'sales', element: <SalesPage /> },
+                { path: 'sales/:saleId', element: <SaleDetailPage /> },
+                { path: 'customers', element: <CustomersPage /> },
+                { path: 'reports', element: <RequireRole roles={ADMIN_ONLY}><ReportsPage /></RequireRole> },
+                { path: 'users', element: <RequireRole roles={ADMIN_ONLY}><UsersPage /></RequireRole> },
+                {
+                  path: 'settings',
+                  element: (
+                    <RequireRole roles={ADMIN_ONLY}>
+                      <SettingsPage />
+                    </RequireRole>
+                  ),
+                },
+                { path: 'categories', element: <CategoriesPage /> },
+                { path: 'products', element: <ProductsPage /> },
+                {
+                  // Nested layout route: InventoryLayout renders the tabs, children render inside it.
+                  path: 'inventory',
+                  element: <InventoryLayout />,
+                  children: [
+                    { index: true, element: <StockLevelsPage /> },
+                    { path: 'movements', element: <MovementsPage /> },
+                  ],
+                },
+                { path: '*', element: <NotFoundPage /> },
               ],
             },
-            { path: '*', element: <NotFoundPage /> },
           ],
         },
       ],

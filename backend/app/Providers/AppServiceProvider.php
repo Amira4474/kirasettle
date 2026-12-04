@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Contracts\TenantSchemaInstaller;
 use App\Models\User;
+use App\Services\Platform\MigrationSchemaInstaller;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -13,6 +15,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // "Whenever something needs a TenantSchemaInstaller, give it this one."
+        // The test suite swaps in a faster implementation (tests/Support).
+        $this->app->bind(TenantSchemaInstaller::class, MigrationSchemaInstaller::class);
         //
     }
 

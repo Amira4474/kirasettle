@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom'
 import './index.css'
 import { getAppContext } from './app/appContext'
 import { createAppRouter } from './app/router'
+import { AppErrorBoundary } from './components/shared/AppErrorBoundary'
 import { ToastProvider } from './components/shared/toast/ToastProvider'
 import { createQueryClient } from './lib/queryClient'
 
@@ -26,10 +27,12 @@ const queryClient = createQueryClient()
 createRoot(rootElement).render(
   <StrictMode>
     {/* Providers wrap the whole app: the server-data cache and toast notifications. */}
-    <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <RouterProvider router={router} />
-      </ToastProvider>
-    </QueryClientProvider>
+    <AppErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </QueryClientProvider>
+    </AppErrorBoundary>
   </StrictMode>,
 )

@@ -66,7 +66,7 @@ export function LoginPage({ title, subtitle }: LoginPageProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
+    <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
       <Brand />
       <div className="mt-8 w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
         <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
@@ -101,6 +101,6 @@ export function LoginPage({ title, subtitle }: LoginPageProps) {
           </Button>
         </form>
       </div>
-    </div>
+    </main>
   )
 }

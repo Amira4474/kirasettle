@@ -2,6 +2,7 @@
 
 namespace App\Services\Platform;
 
+use App\Contracts\TenantSchemaInstaller;
 use App\Enums\TenantStatus;
 use App\Enums\UserRole;
 use App\Exceptions\TenantProvisioningFailed;
@@ -13,7 +14,6 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Stancl\Tenancy\Database\Models\Domain;
 use Stancl\Tenancy\Jobs\CreateDatabase;
-use Stancl\Tenancy\Jobs\MigrateDatabase;
 use Throwable;
 
 /**
@@ -21,7 +21,7 @@ use Throwable;
  *
  *   1. central records: tenants row (status "provisioning") + domains row
  *   2. CREATE DATABASE tenant_<id>
- *   3. run database/migrations/tenant inside it
+ *   3. create its tables (TenantSchemaInstaller: runs database/migrations/tenant)
  *   4. create the shop's first admin user inside it
  *   5. status "active", or "failed" with the error if steps 2–4 threw
  *
@@ -33,7 +33,14 @@ use Throwable;
  */
 class TenantProvisioningService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    /**
+     * Constructor injection: Laravel's container builds this service and
+     * passes in whatever TenantSchemaInstaller is bound (see AppServiceProvider).
+     */
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly TenantSchemaInstaller $schema,
+    ) {}
 
     /**
      * Validation rules for a new tenant, keyed like the console's form fields.
@@ -80,7 +87,7 @@ class TenantProvisioningService
             // CREATE DATABASE causes an implicit commit in MySQL, so these steps
             // cannot share one transaction. The status column records progress instead.
             dispatch_sync(new CreateDatabase($tenant));
-            dispatch_sync(new MigrateDatabase($tenant));
+            $this->schema->install($tenant);
 
             // The jobs ran on a fresh copy of the tenant (SerializesModels reloads it)
             // and saved the generated database name into `data`. Reload, or this

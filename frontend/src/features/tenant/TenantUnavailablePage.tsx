@@ -50,7 +50,7 @@ export function TenantUnavailablePage({ reason, message, tenantSlug, centralDoma
   const { icon: Icon, title, description } = content[reason]
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-8 px-4">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-8 px-4">
       <Brand />
       <div role="alert" className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
         <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-100">
@@ -58,7 +58,7 @@ export function TenantUnavailablePage({ reason, message, tenantSlug, centralDoma
         </div>
         <h1 className="mt-4 text-lg font-semibold text-slate-900">{title}</h1>
         <p className="mt-2 text-sm text-slate-600">{description(tenantSlug)}</p>
-        {reason === 'error' && <p className="mt-2 text-xs text-slate-400">{message}</p>}
+        {reason === 'error' && <p className="mt-2 text-xs text-slate-500">{message}</p>}
 
         <div className="mt-6 flex justify-center gap-3">
           {(reason === 'error' || reason === 'unavailable') && (
@@ -74,6 +74,6 @@ export function TenantUnavailablePage({ reason, message, tenantSlug, centralDoma
           </a>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

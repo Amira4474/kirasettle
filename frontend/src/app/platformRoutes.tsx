@@ -2,6 +2,7 @@ import { Outlet, type RouteObject } from 'react-router'
 import { Building2, DatabaseZap, LayoutDashboard, ScrollText } from 'lucide-react'
 import type { NavSection } from '../components/layout/types'
 import { NotFoundPage } from '../components/shared/NotFoundPage'
+import { PageErrorState } from '../components/shared/PageErrorState'
 import { RouteErrorPage } from '../components/shared/RouteErrorPage'
 import { AuthProvider } from '../features/auth/AuthProvider'
 import { LoginPage } from '../features/auth/LoginPage'
@@ -63,13 +64,18 @@ export function createPlatformRoutes(): RouteObject[] {
             </RequireAuth>
           ),
           children: [
-            { index: true, element: <PlatformOverviewPage /> },
-            { path: 'tenants', element: <TenantsPage /> },
-            // ":tenantId" is a URL parameter, read with useParams() in the page.
-            { path: 'tenants/:tenantId', element: <TenantDetailPage /> },
-            { path: 'migrations', element: <MigrationsPage /> },
-            { path: 'audit-log', element: <AuditLogPage /> },
-            { path: '*', element: <NotFoundPage /> },
+            {
+              errorElement: <PageErrorState />, // page crashes stay inside the layout
+              children: [
+                { index: true, element: <PlatformOverviewPage /> },
+                { path: 'tenants', element: <TenantsPage /> },
+                // ":tenantId" is a URL parameter, read with useParams() in the page.
+                { path: 'tenants/:tenantId', element: <TenantDetailPage /> },
+                { path: 'migrations', element: <MigrationsPage /> },
+                { path: 'audit-log', element: <AuditLogPage /> },
+                { path: '*', element: <NotFoundPage /> },
+              ],
+            },
           ],
         },
       ],

@@ -11,6 +11,7 @@ export async function fetchProducts(params: ProductListParams): Promise<Paginate
       category_id: params.categoryId || undefined,
       status: params.status || undefined,
       low_stock: params.lowStock ? 1 : undefined,
+      per_page: params.perPage,
     },
   })
   return response.data

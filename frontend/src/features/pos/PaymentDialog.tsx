@@ -139,7 +139,7 @@ export function PaymentDialog({ cart, totals, dispatch, onClose, onCharge, isCha
             Charge {formatMoney(totals.total)}
           </Button>
         </div>
-        <p className="text-center text-xs text-slate-400">The final amounts are calculated by the server.</p>
+        <p className="text-center text-xs text-slate-500">The final amounts are calculated by the server.</p>
       </form>
     </Dialog>
   )

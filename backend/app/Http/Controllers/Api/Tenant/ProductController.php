@@ -25,6 +25,7 @@ class ProductController extends Controller
             'category_id' => ['nullable', 'integer'],
             'status' => ['nullable', 'in:active,inactive'],
             'low_stock' => ['nullable', 'boolean'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'], // the POS grid shows more per page
         ]);
         $search = trim($filters['search'] ?? '');
 
@@ -39,7 +40,7 @@ class ProductController extends Controller
             ->when(($filters['status'] ?? null) === 'inactive', fn ($query) => $query->where('is_active', false))
             ->when($request->boolean('low_stock'), fn ($query) => $query->whereColumn('stock_quantity', '<=', 'reorder_level'))
             ->orderBy('name')
-            ->paginate(15)
+            ->paginate($filters['per_page'] ?? 15)
             ->withQueryString();
 
         return ProductResource::collection($products);

@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Outlet } from 'react-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Outlet, useLocation } from 'react-router'
 import type { BadgeTone } from '../ui/Badge'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
@@ -25,6 +25,20 @@ export function AppLayout({ navigation, brandSubtitle, contextLabel, contextTone
   // Sidebar (which shows it) and Topbar (whose button opens it).
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
+  // Accessibility: after navigating to another page, move keyboard/screen-reader
+  // focus to the main content, as a full page load would. Skipped on the first
+  // render, so the initial page keeps the browser's normal focus.
+  const mainRef = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+  const isFirstRender = useRef(true)
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
+    mainRef.current?.focus()
+  }, [pathname])
+
   // Close the mobile sidebar with the Escape key. We only listen while it is
   // open, and the cleanup removes the listener again, so no listeners pile up.
   useEffect(() => {
@@ -40,6 +54,13 @@ export function AppLayout({ navigation, brandSubtitle, contextLabel, contextTone
 
   return (
     <div className="min-h-screen">
+      {/* Skip link: the first thing a keyboard user reaches; visible only when focused. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-700 focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <Sidebar
         sections={navigation}
         brandSubtitle={brandSubtitle}
@@ -64,7 +85,8 @@ export function AppLayout({ navigation, brandSubtitle, contextLabel, contextTone
           contextTone={contextTone}
           userMenu={userMenu}
         />
-        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* tabIndex={-1}: focusable from code (skip link, navigation) without joining the Tab order. */}
+        <main id="main-content" ref={mainRef} tabIndex={-1} className="mx-auto max-w-7xl px-4 py-8 outline-none sm:px-6 lg:px-8">
           <Outlet />
         </main>
       </div>

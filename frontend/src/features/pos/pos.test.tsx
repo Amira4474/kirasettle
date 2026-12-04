@@ -254,3 +254,33 @@ describe('POS customers', () => {
     expect(await created?.clone().json()).toEqual({ name: 'Ahmad', phone: '0198887777', email: null, notes: null })
   })
 })
+
+describe('POS product grid', () => {
+  it('asks for a larger page and says when not every product is shown', async () => {
+    const spy = posApi({
+      'GET /api/v1/products': { body: { data: [cola, water], meta: { current_page: 1, last_page: 3, per_page: 48, total: 120, from: 1, to: 48 } } },
+    })
+    renderApp(tenantContext, '/pos')
+
+    expect(await screen.findByText('Showing 48 of 120 products. Search or scan to find the others.')).toBeInTheDocument()
+    const url = spy.mock.calls.map(([i]) => (i instanceof Request ? new URL(i.url) : null)).find((u) => u?.pathname === '/api/v1/products')
+    expect(url?.searchParams.get('per_page')).toBe('48')
+  })
+})
+
+describe('POS on small screens', () => {
+  it('shows a checkout bar with the count and total once the cart has items', async () => {
+    posApi()
+    renderApp(tenantContext, '/pos')
+    const user = userEvent.setup()
+
+    await screen.findByRole('button', { name: 'Add Cola 330ml' })
+    expect(screen.queryByRole('button', { name: 'Checkout' })).not.toBeInTheDocument() // empty cart: no bar
+
+    await user.click(screen.getByRole('button', { name: 'Add Cola 330ml' }))
+    expect(screen.getByRole('link', { name: /1 item\(s\)/ })).toHaveAttribute('href', '#cart')
+
+    await user.click(screen.getByRole('button', { name: 'Checkout' }))
+    expect(await screen.findByRole('dialog', { name: 'Payment' })).toBeInTheDocument()
+  })
+})

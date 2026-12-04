@@ -33,7 +33,7 @@ export function CustomerPicker({ value, onChange }: CustomerPickerProps) {
         <span>
           Customer: <span className="font-medium text-slate-900">{value.name}</span>
         </span>
-        <button type="button" onClick={() => onChange(null)} aria-label="Remove customer" className="rounded p-1 text-slate-400 hover:text-slate-700">
+        <button type="button" onClick={() => onChange(null)} aria-label="Remove customer" className="rounded p-1 text-slate-500 hover:text-slate-700">
           <X className="size-4" aria-hidden="true" />
         </button>
       </div>

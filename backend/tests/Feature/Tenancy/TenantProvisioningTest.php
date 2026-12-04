@@ -10,7 +10,12 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(fn () => resetTenancy());
+beforeEach(function () {
+    resetTenancy();
+    // The point of these tests is provisioning itself: run the real migrations,
+    // not the fast template copy the rest of the suite uses.
+    $this->useRealTenantMigrations();
+});
 afterEach(fn () => resetTenancy());
 
 it('creates the tenant database, runs tenant migrations and activates the tenant', function () {

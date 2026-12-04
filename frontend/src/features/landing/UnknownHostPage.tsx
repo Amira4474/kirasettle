@@ -12,7 +12,7 @@ export function UnknownHostPage({ hostname, centralDomain }: UnknownHostPageProp
   const homeUrl = buildHomeUrl(centralDomain, window.location)
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-8 px-4">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-8 px-4">
       <Brand />
       <div className="w-full max-w-md">
         <EmptyState
@@ -25,6 +25,6 @@ export function UnknownHostPage({ hostname, centralDomain }: UnknownHostPageProp
           }
         />
       </div>
-    </div>
+    </main>
   )
 }

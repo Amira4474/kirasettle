@@ -78,7 +78,7 @@ export function SalesPage() {
                       {isAdmin && <Td>{sale.cashier.name}</Td>}
                       <Td>{sale.customer?.name ?? '—'}</Td>
                       <Td className="capitalize">{sale.payment_method}</Td>
-                      <Td className={`text-right tabular-nums ${sale.status === 'voided' ? 'text-slate-400 line-through' : 'font-medium text-slate-900'}`}>{formatMoney(sale.total)}</Td>
+                      <Td className={`text-right tabular-nums ${sale.status === 'voided' ? 'text-slate-500 line-through' : 'font-medium text-slate-900'}`}>{formatMoney(sale.total)}</Td>
                       <Td>{sale.status === 'voided' ? <Badge tone="danger">Voided</Badge> : <Badge tone="success">Completed</Badge>}</Td>
                     </tr>
                   ))}
