@@ -23,11 +23,71 @@
   --color-brand-800: #115e59;
   --color-brand-900: #134e4a;
   --color-brand-950: #042f2e;
+
+  /* Public website (localhost) only: a bolder heading stack and a warm accent. */
+  --font-display: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --color-accent-100: #fef3c7;
+  --color-accent-300: #fcd34d;
+  --color-accent-400: #fbbf24;
+  --color-accent-500: #f59e0b;
+
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-slow: float 10s ease-in-out infinite;
+  --animate-marquee: marquee 40s linear infinite;
+
+  @keyframes float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -10px;
+    }
+  }
+
+  @keyframes marquee {
+    to {
+      translate: -50% 0;
+    }
+  }
 }
 
 @layer base {
   html {
     @apply bg-slate-50 text-slate-900 antialiased;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+}
+
+/*
+ * Scroll reveal on the public website. Content is hidden only once the page
+ * has marked itself ready (.reveal-ready), so it stays visible without JS.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-ready [data-reveal] {
+    opacity: 0;
+    translate: 0 1.25rem;
+    transition:
+      opacity 0.6s ease,
+      translate 0.6s ease;
+  }
+
+  .reveal-ready [data-reveal].is-visible {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-float,
+  .animate-float-slow,
+  .animate-marquee {
+    animation: none;
   }
 }
 

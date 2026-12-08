@@ -27,6 +27,13 @@ describe('AppLayout with tenant routes', () => {
     expect(screen.getByText('Administrator')).toBeInTheDocument()
   })
 
+  it('shows the app version from package.json in the header', async () => {
+    await renderSignedInAt('/products')
+
+    expect(screen.getByRole('banner')).toHaveTextContent(`v${__APP_VERSION__}`)
+    expect(__APP_VERSION__).toMatch(/^\d+\.\d+\.\d+/)
+  })
+
   it('marks the link for the current page as active', async () => {
     await renderSignedInAt('/products')
 

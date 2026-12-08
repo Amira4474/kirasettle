@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { Navigate, useLocation } from 'react-router'
@@ -14,6 +15,10 @@ import { loginSchema, type LoginFormValues } from './schemas'
 interface LoginPageProps {
   title: string
   subtitle: string
+  /** Extra content under the subtitle, e.g. which shop this login is for. */
+  details?: ReactNode
+  /** Content under the form, e.g. a link back to the website. */
+  footer?: ReactNode
 }
 
 /**
@@ -30,7 +35,7 @@ function redirectTarget(state: unknown): LoginRedirectState['from'] {
   return '/'
 }
 
-export function LoginPage({ title, subtitle }: LoginPageProps) {
+export function LoginPage({ title, subtitle, details, footer }: LoginPageProps) {
   const { state, login } = useAuth()
   const location = useLocation()
 
@@ -71,6 +76,7 @@ export function LoginPage({ title, subtitle }: LoginPageProps) {
       <div className="mt-8 w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
         <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
         <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+        {details}
 
         {/* noValidate: let Zod do validation instead of the browser's own popups. */}
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">
@@ -101,6 +107,7 @@ export function LoginPage({ title, subtitle }: LoginPageProps) {
           </Button>
         </form>
       </div>
+      {footer}
     </main>
   )
 }

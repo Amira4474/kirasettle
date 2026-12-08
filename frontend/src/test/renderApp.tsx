@@ -29,3 +29,4 @@ export function renderApp(context: AppContext, path = '/') {
 
 export const tenantContext: AppContext = { kind: 'tenant', tenantSlug: 'acme' }
 export const platformContext: AppContext = { kind: 'platform' }
+export const landingContext: AppContext = { kind: 'landing' }

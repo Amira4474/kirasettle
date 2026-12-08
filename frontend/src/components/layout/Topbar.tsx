@@ -28,6 +28,9 @@ export function Topbar({ isSidebarOpen, onMenuClick, contextLabel, contextTone, 
       </button>
 
       <Badge tone={contextTone}>{contextLabel}</Badge>
+      <span className="text-xs text-slate-500" title="KiraSettle version">
+        v{__APP_VERSION__}
+      </span>
 
       <div className="ml-auto">{userMenu}</div>
     </header>

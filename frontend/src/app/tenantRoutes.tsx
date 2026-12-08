@@ -96,7 +96,7 @@ export function createTenantRoutes(tenantSlug: string, centralDomain: string): R
       ),
       errorElement: <RouteErrorPage />,
       children: [
-        { path: 'login', element: <TenantLoginPage /> },
+        { path: 'login', element: <TenantLoginPage centralDomain={centralDomain} /> },
         {
           element: (
             <RequireAuth>

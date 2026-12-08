@@ -1,82 +1,64 @@
-import { useState, type FormEvent } from 'react'
-import { ArrowRight, ShieldCheck, Store } from 'lucide-react'
-import { buildSubdomainUrl, isValidTenantSlug, PLATFORM_SUBDOMAIN } from '../../app/appContext'
-import { Brand } from '../../components/layout/Brand'
-import { Button } from '../../components/ui/Button'
-import { Card } from '../../components/ui/Card'
-import { Input } from '../../components/ui/Input'
+import { useRef, useState } from 'react'
+import { buildSubdomainUrl, PLATFORM_SUBDOMAIN } from '../../app/appContext'
+import { About } from './sections/About'
+import { CallToAction } from './sections/CallToAction'
+import { Faq } from './sections/Faq'
+import { Features } from './sections/Features'
+import { Hero } from './sections/Hero'
+import { HowItWorks } from './sections/HowItWorks'
+import { Pricing } from './sections/Pricing'
+import { Showcase } from './sections/Showcase'
+import { SiteFooter } from './sections/SiteFooter'
+import { SiteNav } from './sections/SiteNav'
+import { Testimonials } from './sections/Testimonials'
+import { ShopSignInDialog } from './ShopSignInDialog'
+import type { ShopSignInRole } from './shopSignIn'
+import { useScrollReveal } from './useScrollReveal'
 
 interface LandingPageProps {
   centralDomain: string
 }
 
-/** Shown on the bare domain (localhost): links to the platform console or a shop. */
+/**
+ * The public KiraSettle website on the bare domain (localhost).
+ *
+ * Every "sign in" button opens the same dialog, which asks for the shop code
+ * and then sends the visitor to that shop's login page. The platform console
+ * is only a small icon in the footer.
+ */
 export function LandingPage({ centralDomain }: LandingPageProps) {
-  // A *controlled* input: React state holds the value, and the input displays
-  // whatever the state says. Every keystroke updates state, which re-renders.
-  // (Milestone 4 switches forms to React Hook Form.)
-  const [shop, setShop] = useState('')
-  const [error, setError] = useState<string | undefined>()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [signInRole, setSignInRole] = useState<ShopSignInRole | null>(null)
+  const consoleUrl = buildSubdomainUrl(PLATFORM_SUBDOMAIN, centralDomain, window.location)
 
-  const platformUrl = buildSubdomainUrl(PLATFORM_SUBDOMAIN, centralDomain, window.location)
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault() // stop the browser's own form submit (a full page reload)
-    const slug = shop.trim().toLowerCase()
-
-    if (!isValidTenantSlug(slug)) {
-      setError('Use lowercase letters, numbers and hyphens, e.g. "acme-mart".')
-      return
-    }
-
-    // Another subdomain is another origin, so this has to be a full navigation.
-    window.location.assign(buildSubdomainUrl(slug, centralDomain, window.location))
-  }
+  useScrollReveal(rootRef)
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
-      <Brand subtitle="Retail POS & Inventory" />
-      <h1 className="mt-8 max-w-xl text-center text-3xl font-semibold tracking-tight text-slate-900">
-        Point of sale and stock control for growing shops
-      </h1>
+    <div ref={rootRef} id="top" className="min-h-screen bg-white text-slate-800">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-full focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-white"
+      >
+        Skip to content
+      </a>
 
-      <div className="mt-10 grid w-full max-w-3xl gap-6 md:grid-cols-2">
-        <Card title="Go to your shop" description={`Each shop has its own address: name.${centralDomain}`}>
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <Input
-              label="Shop address"
-              placeholder="acme-mart"
-              autoComplete="off"
-              value={shop}
-              onChange={(event) => {
-                setShop(event.target.value)
-                setError(undefined)
-              }}
-              error={error}
-              hint={shop ? `Opens ${shop.trim().toLowerCase()}.${centralDomain}` : undefined}
-            />
-            <Button type="submit" icon={Store} className="w-full">
-              Open shop
-            </Button>
-          </form>
-        </Card>
+      <SiteNav onSignIn={setSignInRole} />
 
-        <Card title="Platform console" description="For KiraSettle staff who manage tenant shops.">
-          <div className="flex h-full flex-col justify-between gap-4">
-            <p className="text-sm text-slate-600">
-              Create tenants, run database migrations and monitor the platform.
-            </p>
-            <a
-              href={platformUrl}
-              className="inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:text-brand-800"
-            >
-              <ShieldCheck className="size-4" aria-hidden="true" />
-              Open platform console
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </a>
-          </div>
-        </Card>
-      </div>
-    </main>
+      <main id="main">
+        <Hero onSignIn={setSignInRole} />
+        <Features />
+        <Showcase />
+        <HowItWorks />
+        <Pricing />
+        <Testimonials />
+        <About />
+        <Faq />
+        <CallToAction onSignIn={setSignInRole} />
+      </main>
+
+      <SiteFooter consoleUrl={consoleUrl} onSignIn={setSignInRole} />
+
+      <ShopSignInDialog role={signInRole} centralDomain={centralDomain} onClose={() => setSignInRole(null)} />
+    </div>
   )
 }

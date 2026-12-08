@@ -30,6 +30,15 @@ describe('Tenant login', () => {
     expect(router.state.location.pathname).toBe('/login')
   })
 
+  it('shows the shop code and the role picked on the website', async () => {
+    guestApi({ body: {} })
+    renderApp(tenantContext, '/login?as=admin')
+
+    expect(await screen.findByText('Shop admin sign-in.')).toBeInTheDocument()
+    expect(screen.getByText('acme')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /not your shop/i })).toBeInTheDocument()
+  })
+
   it('validates in the browser before calling the API', async () => {
     const fetchSpy = guestApi({ body: {} })
     renderApp(tenantContext, '/login')

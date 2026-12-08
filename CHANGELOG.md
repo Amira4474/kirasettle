@@ -3,6 +3,13 @@
 All notable changes to KiraSettle are recorded here.
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, each completed milestone bumps the minor version.
 
+## [1.1.0] - 2026-12-08
+
+### Added
+- The app version (from `frontend/package.json`) is shown in the header next to the context badge, e.g. `v1.0.0`. Bump `version` in `frontend/package.json` with each release.
+- `localhost` is now a marketing website modelled on RasaHub's: sticky nav, hero with an HTML till mock-up and a scrolling highlights strip, feature grid, a screenshot tour (real screens in `frontend/public/screens`), "How it works", pricing with a monthly/yearly toggle (placeholder prices), sample testimonials, about, FAQ and a closing call to action. Copy lives in `frontend/src/features/landing/content.ts`. **Shop admin** and **Staff** sign-in buttons ask for a shop code first, then go to `{code}.localhost/login?as=admin|staff`. The platform console is only a small key icon in the footer.
+- The shop login page shows the shop code, the role picked on the website, and a "Not your shop?" link back to the website.
+
 ## [1.0.0] - 2026-12-04
 
 ### Added: Milestone 12, hardening

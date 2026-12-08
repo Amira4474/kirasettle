@@ -11,3 +11,6 @@ interface ImportMetaEnv {
   /** Base domain the app runs on: "localhost" locally, e.g. "kirasettle.app" in production. */
   readonly VITE_CENTRAL_DOMAIN?: string
 }
+
+/** The app's version from package.json, injected by Vite's `define` (see vite.config.ts). */
+declare const __APP_VERSION__: string
