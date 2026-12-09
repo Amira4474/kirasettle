@@ -1,6 +1,6 @@
 import { ensureCsrfCookie, http, toApiError } from '../../lib/http'
 import type { ResourceResponse } from '../../types/api'
-import type { LoginFormValues } from './schemas'
+import type { ChangePasswordFormValues, LoginFormValues } from './schemas'
 import type { AuthArea, AuthUser } from './types'
 
 /** Same endpoints, different prefix: /api/v1/auth/... vs /api/v1/platform/auth/... */
@@ -25,6 +25,11 @@ export async function login(area: AuthArea, credentials: LoginFormValues): Promi
   await ensureCsrfCookie()
   const response = await http.post<ResourceResponse<AuthUser>>(`${basePath[area]}/login`, credentials)
   return response.data.data
+}
+
+/** Changes the signed-in user's own password. This session stays signed in; others are signed out. */
+export async function changePassword(area: AuthArea, values: ChangePasswordFormValues): Promise<void> {
+  await http.put(`${basePath[area]}/password`, values)
 }
 
 export async function logout(area: AuthArea): Promise<void> {

@@ -91,6 +91,12 @@ docker compose exec php php artisan kirasettle:demo     # demo shop; prints its 
 
 Then open **http://demo.localhost** and sign in with the printed owner or cashier account.
 
+To fill a shop that already exists for a presentation (about 75 products in 10 categories, regular customers, two months of sales, deliveries and a few low-stock alerts), without touching its users or data:
+
+```bash
+docker compose exec php php artisan kirasettle:demo-data acme   # --days=60 --staff=2
+```
+
 ## Tests
 
 ```bash

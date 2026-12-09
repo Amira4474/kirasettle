@@ -2,9 +2,13 @@
 
 use App\Enums\TenantStatus;
 use App\Enums\UserRole;
+use App\Models\Category;
 use App\Models\Central\PlatformAdmin;
 use App\Models\Central\Tenant;
+use App\Models\Product;
+use App\Models\Sale;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 
 beforeEach(fn () => resetTenancy());
 afterEach(fn () => resetTenancy());
@@ -71,24 +75,60 @@ it('creates a platform admin in the central database', function () {
 });
 
 it('creates a consistent demo shop', function () {
-    $this->artisan('kirasettle:demo', ['--id' => 'demo-shop'])->expectsOutputToContain('Demo shop ready')->assertSuccessful();
+    $this->artisan('kirasettle:demo', ['--id' => 'demo-shop', '--days' => 14])->expectsOutputToContain('Demo shop ready')->assertSuccessful();
 
     $tenant = Tenant::find('demo-shop');
     [$products, $unbalanced, $sales, $newest] = $tenant->run(fn () => [
-        \App\Models\Product::count(),
+        Product::count(),
         // Every product's stock must equal the sum of its ledger movements.
-        \App\Models\Product::query()->whereRaw('stock_quantity <> (SELECT COALESCE(SUM(quantity), 0) FROM stock_movements WHERE product_id = products.id)')->count(),
-        \App\Models\Sale::count(),
-        \App\Models\Sale::max('created_at'),
+        Product::query()->whereRaw('stock_quantity <> (SELECT COALESCE(SUM(quantity), 0) FROM stock_movements WHERE product_id = products.id)')->count(),
+        Sale::count(),
+        Sale::max('created_at'),
     ]);
 
     expect($tenant->status)->toBe(TenantStatus::Active)
-        ->and($products)->toBe(18)
+        ->and($products)->toBeGreaterThan(60)
         ->and($unbalanced)->toBe(0)
         ->and($sales)->toBeGreaterThan(100)
         // The sales lead up to today: the dashboard's "last 7 days" must have data.
-        ->and(\Illuminate\Support\Carbon::parse($newest)->greaterThan(now()->subDays(2)))->toBeTrue();
+        ->and(Carbon::parse($newest)->greaterThan(now()->subDays(2)))->toBeTrue();
 
     // Running it again without --fresh refuses instead of duplicating data.
     $this->artisan('kirasettle:demo', ['--id' => 'demo-shop'])->assertFailed();
+});
+
+it('adds demo data to an existing shop without touching what is there', function () {
+    $this->artisan('tenants:create', ['id' => 'fill-me', 'name' => 'Fill Me', 'admin_email' => 'owner@fill.test'])->assertSuccessful();
+    $tenant = Tenant::find('fill-me');
+    $tenant->run(function () {
+        $category = Category::create(['name' => 'Drinks']);
+        Product::create(['category_id' => $category->id, 'sku' => 'BEV-COLA-330', 'name' => 'My Cola', 'price' => '3.00', 'reorder_level' => 5]);
+    });
+
+    $this->artisan('kirasettle:demo-data', ['tenant' => 'fill-me', '--days' => 10])
+        ->expectsOutputToContain('Demo data added')
+        ->expectsOutputToContain('nadia@fill-me.test')
+        ->assertSuccessful();
+
+    [$cola, $categories, $products, $unbalanced, $sales, $cashiers, $ownerStillThere] = $tenant->run(fn () => [
+        Product::where('sku', 'BEV-COLA-330')->first(),
+        Category::where('name', 'Drinks')->count(),
+        Product::count(),
+        Product::query()->whereRaw('stock_quantity <> (SELECT COALESCE(SUM(quantity), 0) FROM stock_movements WHERE product_id = products.id)')->count(),
+        Sale::count(),
+        User::where('role', 'cashier')->count(),
+        User::where('email', 'owner@fill.test')->exists(),
+    ]);
+
+    expect($cola->name)->toBe('My Cola') // existing product reused, not replaced
+        ->and($categories)->toBe(1)
+        ->and($products)->toBeGreaterThan(60)
+        ->and($unbalanced)->toBe(0)
+        ->and($sales)->toBeGreaterThan(100)
+        ->and($cashiers)->toBe(2)
+        ->and($ownerStillThere)->toBeTrue();
+
+    // A second run adds nothing.
+    $this->artisan('kirasettle:demo-data', ['tenant' => 'fill-me'])->assertFailed();
+    expect($tenant->run(fn () => Sale::count()))->toBe($sales);
 });

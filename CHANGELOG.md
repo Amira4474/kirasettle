@@ -3,6 +3,15 @@
 All notable changes to KiraSettle are recorded here.
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, each completed milestone bumps the minor version.
 
+## [1.2.0] - 2026-12-09
+
+### Added
+- Change your own password: a key button next to "Sign out", for shop admins, staff and platform admins. It asks for the current password and needs 8+ characters with letters and numbers. Attempts are rate-limited. Other signed-in devices are signed out (shop accounts), and the change is recorded in the platform audit log (platform admins).
+- `kirasettle:demo-data {tenant}` fills an existing shop for demonstrations: about 75 products in 10 categories with barcodes, 25 regular customers, two extra cashiers and 60 days of sales with supplier deliveries, stock write-offs, a few voids and real low-stock alerts. It only adds; existing users, products and sales are kept.
+
+### Changed
+- `kirasettle:demo` uses the same, larger catalogue and takes `--days` (default 60).
+
 ## [1.1.0] - 2026-12-08
 
 ### Added

@@ -4,6 +4,7 @@ import type { AuditLogEntry } from '../types'
 const actionLabels: Record<string, string> = {
   'auth.login': 'Signed in',
   'auth.logout': 'Signed out',
+  'auth.password_changed': 'Changed their password',
   'tenant.created': 'Created shop',
   'tenant.provisioning_failed': 'Shop setup failed',
   'tenant.suspended': 'Suspended shop',

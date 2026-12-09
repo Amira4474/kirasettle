@@ -32,6 +32,7 @@ Route::prefix('v1')->group(function () {
             Route::middleware('auth:platform')->group(function () {
                 Route::get('/auth/me', [PlatformAuthController::class, 'me'])->name('auth.me');
                 Route::post('/auth/logout', [PlatformAuthController::class, 'logout'])->name('auth.logout');
+                Route::put('/auth/password', [PlatformAuthController::class, 'updatePassword'])->middleware('throttle:password-change')->name('auth.password');
 
                 Route::get('/overview', OverviewController::class)->name('overview');
 

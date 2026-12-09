@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { LoginFormValues } from './schemas'
+import type { ChangePasswordFormValues, LoginFormValues } from './schemas'
 import type { AuthState, AuthUser } from './types'
 
 export interface AuthContextValue {
@@ -7,6 +7,8 @@ export interface AuthContextValue {
   /** Signs in; throws the API error so the form can display it. */
   login: (credentials: LoginFormValues) => Promise<void>
   logout: () => Promise<void>
+  /** Changes the signed-in user's own password; throws the API error so the form can display it. */
+  changePassword: (values: ChangePasswordFormValues) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

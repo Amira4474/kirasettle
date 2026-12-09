@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { http, toApiError } from '../../lib/http'
 import * as authApi from './auth.api'
 import { AuthContext, type AuthContextValue } from './authContext'
-import type { LoginFormValues } from './schemas'
+import type { ChangePasswordFormValues, LoginFormValues } from './schemas'
 import type { AuthArea, AuthState } from './types'
 
 interface AuthProviderProps {
@@ -73,7 +73,12 @@ export function AuthProvider({ area, children }: AuthProviderProps) {
     }
   }, [area])
 
-  const value = useMemo<AuthContextValue>(() => ({ state, login, logout }), [state, login, logout])
+  const changePassword = useCallback((values: ChangePasswordFormValues) => authApi.changePassword(area, values), [area])
+
+  const value = useMemo<AuthContextValue>(
+    () => ({ state, login, logout, changePassword }),
+    [state, login, logout, changePassword],
+  )
 
   return <AuthContext value={value}>{children}</AuthContext>
 }

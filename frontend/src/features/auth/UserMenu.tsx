@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { LogOut } from 'lucide-react'
+import { KeyRound, LogOut } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { useAuth, useCurrentUser } from './authContext'
+import { ChangePasswordDialog } from './ChangePasswordDialog'
 import type { UserRole } from './types'
 
 const roleLabels: Record<UserRole, string> = {
@@ -19,11 +20,12 @@ function initials(name: string): string {
     .join('')
 }
 
-/** Signed-in user's name, role and a sign-out button, for the top bar. */
+/** Signed-in user's name, role, change-password and sign-out buttons, for the top bar. */
 export function UserMenu() {
   const user = useCurrentUser()
   const { logout } = useAuth()
   const [isSigningOut, setIsSigningOut] = useState(false)
+  const [isChangingPassword, setIsChangingPassword] = useState(false)
 
   async function handleSignOut() {
     setIsSigningOut(true)
@@ -42,9 +44,13 @@ export function UserMenu() {
       >
         {initials(user.name)}
       </div>
+      <Button variant="ghost" size="sm" icon={KeyRound} title="Change password" onClick={() => setIsChangingPassword(true)}>
+        <span className="sr-only">Change password</span>
+      </Button>
       <Button variant="ghost" size="sm" icon={LogOut} isLoading={isSigningOut} onClick={handleSignOut}>
         <span className="sr-only sm:not-sr-only">Sign out</span>
       </Button>
+      <ChangePasswordDialog open={isChangingPassword} onClose={() => setIsChangingPassword(false)} />
     </div>
   )
 }

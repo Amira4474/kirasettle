@@ -47,6 +47,8 @@ Route::middleware(['api', InitializeTenancyBySubdomain::class, ScopeTenantSessio
         Route::middleware(['auth:web', EnsureUserIsActive::class])->group(function () {
             Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
             Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+            // throttle: the current password is checked, so limit guessing.
+            Route::put('/auth/password', [AuthController::class, 'updatePassword'])->middleware('throttle:password-change')->name('auth.password');
 
             // Catalogue. apiResource = index, store, show, update, destroy routes.
             // {category} is resolved by route model binding, inside the tenant database.

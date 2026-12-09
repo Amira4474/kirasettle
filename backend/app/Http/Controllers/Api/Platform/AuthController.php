@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Platform;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Resources\PlatformAdminResource;
 use App\Services\Platform\AuditLogger;
 use Illuminate\Http\Request;
@@ -33,6 +34,16 @@ class AuthController extends Controller
     public function me(Request $request): PlatformAdminResource
     {
         return new PlatformAdminResource($request->user(self::GUARD));
+    }
+
+    /** PUT /api/v1/platform/auth/password (authenticated): change your own password. */
+    public function updatePassword(UpdatePasswordRequest $request, AuditLogger $audit): Response
+    {
+        $request->user(self::GUARD)->update(['password' => $request->validated('password')]);
+        $request->session()->regenerate();
+        $audit->record('auth.password_changed');
+
+        return response()->noContent();
     }
 
     /** POST /api/v1/platform/auth/logout (authenticated) */

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -32,6 +33,20 @@ class AuthController extends Controller
     public function me(Request $request): UserResource
     {
         return new UserResource($request->user(self::GUARD));
+    }
+
+    /**
+     * PUT /api/v1/auth/password (authenticated): change your own password.
+     * This session stays signed in (AuthenticateSession stores the new hash
+     * after the request); every other session of this user is signed out on
+     * its next request, because its stored hash no longer matches.
+     */
+    public function updatePassword(UpdatePasswordRequest $request): Response
+    {
+        $request->user(self::GUARD)->update(['password' => $request->validated('password')]);
+        $request->session()->regenerate();
+
+        return response()->noContent();
     }
 
     /** POST /api/v1/auth/logout (authenticated) */
