@@ -4,14 +4,37 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
-import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { defineConfig, type Plugin } from 'vite'
 
 // The app's version comes from package.json, the single place it is bumped per release.
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
+/**
+ * The version above is read once, when the dev server starts. Restart the dev
+ * server when package.json changes, so a version bump shows up without
+ * restarting the container.
+ */
+function restartOnPackageJsonChange(): Plugin {
+  return {
+    name: 'kirasettle:restart-on-package-json-change',
+    apply: 'serve',
+    configureServer(server) {
+      const packageJson = fileURLToPath(new URL('./package.json', import.meta.url))
+      server.watcher.add(packageJson)
+      server.watcher.on('change', (file) => {
+        if (file === packageJson) {
+          server.config.logger.info('package.json changed, restarting to pick up the new version', { timestamp: true })
+          void server.restart()
+        }
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), restartOnPackageJsonChange()],
   // Replaced at build time (and in tests) with the literal version string, e.g. "1.0.0".
   define: {
     __APP_VERSION__: JSON.stringify(version),
