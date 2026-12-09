@@ -123,4 +123,12 @@ describe('Platform login', () => {
     expect(await screen.findByRole('heading', { name: 'Platform overview' })).toBeInTheDocument()
     expect(screen.getByText('Platform admin')).toBeInTheDocument()
   })
+
+  it('links back to the website', async () => {
+    mockApi({ '/api/v1/platform/auth/me': { status: 401, body: { message: 'Unauthenticated.' } } })
+    renderApp(platformContext, '/login')
+
+    const link = await screen.findByRole('link', { name: 'Back to KiraSettle website' })
+    expect(link.getAttribute('href')).toMatch(/^http:\/\/localhost(:\d+)?\/$/)
+  })
 })

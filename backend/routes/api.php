@@ -5,7 +5,10 @@ use App\Http\Controllers\Api\Platform\AuditLogController;
 use App\Http\Controllers\Api\Platform\AuthController as PlatformAuthController;
 use App\Http\Controllers\Api\Platform\MigrationController;
 use App\Http\Controllers\Api\Platform\OverviewController;
+use App\Http\Controllers\Api\Platform\PlatformAdminController;
 use App\Http\Controllers\Api\Platform\TenantController;
+use App\Http\Middleware\AuthenticatePlatformSession;
+use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,10 +29,14 @@ Route::prefix('v1')->group(function () {
     Route::domain(config('tenancy.platform_domain'))
         ->prefix('platform')
         ->name('platform.')
+        // Signed out when the password changed elsewhere. On the login route too,
+        // so a new session remembers its password from the very first response.
+        ->middleware(AuthenticatePlatformSession::class)
         ->group(function () {
             Route::post('/auth/login', [PlatformAuthController::class, 'login'])->name('auth.login');
 
-            Route::middleware('auth:platform')->group(function () {
+            // EnsureUserIsActive: a deactivated admin is signed out on their next request.
+            Route::middleware(['auth:platform', EnsureUserIsActive::class.':platform'])->group(function () {
                 Route::get('/auth/me', [PlatformAuthController::class, 'me'])->name('auth.me');
                 Route::post('/auth/logout', [PlatformAuthController::class, 'logout'])->name('auth.logout');
                 Route::put('/auth/password', [PlatformAuthController::class, 'updatePassword'])->middleware('throttle:password-change')->name('auth.password');
@@ -46,6 +53,11 @@ Route::prefix('v1')->group(function () {
                 Route::get('/migrations/status', [MigrationController::class, 'status'])->name('migrations.status');
                 Route::post('/migrations/run', [MigrationController::class, 'run'])->name('migrations.run');
                 Route::get('/migrations/runs', [MigrationController::class, 'runs'])->name('migrations.runs');
+
+                Route::get('/admins', [PlatformAdminController::class, 'index'])->name('admins.index');
+                Route::post('/admins', [PlatformAdminController::class, 'store'])->name('admins.store');
+                Route::put('/admins/{admin}', [PlatformAdminController::class, 'update'])->name('admins.update');
+                Route::post('/admins/{admin}/reset-password', [PlatformAdminController::class, 'resetPassword'])->name('admins.reset-password');
 
                 Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
             });

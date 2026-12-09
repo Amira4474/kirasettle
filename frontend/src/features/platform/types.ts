@@ -62,3 +62,18 @@ export interface TenantFilters {
   status: TenantStatus | ''
   page: number
 }
+
+/** A KiraSettle staff account for this console (backend PlatformAdminResource). */
+export interface PlatformAdminAccount {
+  id: number
+  name: string
+  email: string
+  is_active: boolean
+  created_at: string
+}
+
+/** POST /platform/admins answers with the admin plus their generated password (shown once). */
+export interface CreatedPlatformAdmin {
+  data: PlatformAdminAccount
+  password: string
+}

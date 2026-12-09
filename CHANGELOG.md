@@ -3,6 +3,15 @@
 All notable changes to KiraSettle are recorded here.
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, each completed milestone bumps the minor version.
 
+## [1.3.0] - 2026-12-09
+
+### Added
+- **Platform admins** page in the platform console (System → Platform admins): list and search admins, add one with a generated one-time password, edit name and email, deactivate or reactivate, and reset another admin's password. You can't deactivate yourself or reset your own password (use Change password). Every change is recorded in the audit log, naming the admin affected.
+- The platform console sign-in page (`admin.localhost/login`) has a "Back to KiraSettle website" link, like the shop sign-in pages.
+
+### Fixed
+- Platform console sessions now end when they should: a deactivated platform admin is signed out on their next request, and a password change or reset signs the admin out of their other sessions. Before, an open session kept working until it expired.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

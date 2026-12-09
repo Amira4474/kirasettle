@@ -67,7 +67,7 @@ VITE_CENTRAL_DOMAIN=kirasettle.example npm run build   # → frontend/dist (serv
 
 - PHP: enable **OPcache**, use `php.ini-production`, and keep `APP_DEBUG=false` (debug mode shows stack traces).
 - Tenant migrations must be **backward-compatible** (add columns rather than rename or drop them in one step). For a while, some shops may run the new code on the old schema until `tenants:migrate` reaches them. The platform console shows pending migrations per shop.
-- Create the first platform admin with `php artisan platform:create-admin`.
+- Create the first platform admin with `php artisan platform:create-admin`. Add the others from the console (System → Platform admins).
 
 ## 4. Security checklist
 

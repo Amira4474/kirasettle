@@ -177,4 +177,4 @@ Browser ──► nginx :80 ──┬── /api/*, /sanctum/*, /up ──► ph
 - **Port 80 already in use:** another project is running. Stop it, or set `APP_PORT=8080` in `.env` and use http://localhost:8080.
 - **"Cannot reach the API":** check `docker compose ps` and `docker compose logs php nginx`.
 - **Database unreachable:** `DB_PASSWORD` in `backend/.env` must equal `MYSQL_PASSWORD` in `.env`; see `backend/storage/logs/laravel.log`.
-- **Lost a password:** create another account with a new email (`tenants:add-user`, `platform:create-admin`), or reset it on the shop's Users page.
+- **Lost a password:** reset it on the shop's Users page, or for a platform admin on the console's Platform admins page (another admin does this). If no admin can sign in, create another account with a new email (`tenants:add-user`, `platform:create-admin`).

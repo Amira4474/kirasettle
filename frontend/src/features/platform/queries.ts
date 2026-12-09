@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as api from './platform.api'
-import type { CreateTenantFormValues } from './schemas'
+import type { CreateTenantFormValues, PlatformAdminFormValues } from './schemas'
 import type { TenantFilters } from './types'
 
 /**
@@ -17,6 +17,8 @@ export const platformKeys = {
   migrationStatus: () => [...platformKeys.all, 'migrations', 'status'] as const,
   migrationRuns: (page: number) => [...platformKeys.all, 'migrations', 'runs', page] as const,
   auditLog: (page: number, tenantId?: string) => [...platformKeys.all, 'audit', page, tenantId] as const,
+  admins: () => [...platformKeys.all, 'admins'] as const,
+  adminList: (search: string, page: number) => [...platformKeys.admins(), { search, page }] as const,
 }
 
 /* ---------- Reading data: useQuery ---------- */
@@ -55,6 +57,14 @@ export function useAuditLogQuery(page: number, tenantId?: string) {
   return useQuery({
     queryKey: platformKeys.auditLog(page, tenantId),
     queryFn: () => api.fetchAuditLog(page, tenantId),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAdminsQuery(search: string, page: number) {
+  return useQuery({
+    queryKey: platformKeys.adminList(search, page),
+    queryFn: () => api.fetchAdmins(search, page),
     placeholderData: keepPreviousData,
   })
 }
@@ -106,5 +116,33 @@ export function useRunMigrations() {
   return useMutation({
     mutationFn: (tenantIds?: string[]) => api.runMigrations(tenantIds),
     onSettled: () => queryClient.invalidateQueries({ queryKey: platformKeys.all }),
+  })
+}
+
+/*
+ * Admin changes refresh everything under ['platform']: the admin list, and the
+ * audit log and overview activity, which record each change.
+ */
+export function useCreateAdmin() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (values: Pick<PlatformAdminFormValues, 'name' | 'email'>) => api.createAdmin(values),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: platformKeys.all }),
+  })
+}
+
+export function useUpdateAdmin() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, values }: { id: number; values: PlatformAdminFormValues }) => api.updateAdmin(id, values),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: platformKeys.all }),
+  })
+}
+
+export function useResetAdminPassword() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: api.resetAdminPassword,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: platformKeys.all }),
   })
 }

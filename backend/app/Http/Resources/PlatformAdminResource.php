@@ -22,6 +22,8 @@ class PlatformAdminResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => 'platform_admin',
+            'is_active' => $this->is_active,
+            'created_at' => $this->created_at?->toIso8601String(),
         ];
     }
 }

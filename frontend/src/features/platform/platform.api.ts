@@ -1,11 +1,13 @@
 import { http } from '../../lib/http'
 import type { Paginated, ResourceResponse } from '../../types/api'
-import type { CreateTenantFormValues } from './schemas'
+import type { CreateTenantFormValues, PlatformAdminFormValues } from './schemas'
 import type {
   AuditLogEntry,
+  CreatedPlatformAdmin,
   CreatedTenant,
   MigrationRun,
   MigrationStatusRow,
+  PlatformAdminAccount,
   PlatformOverview,
   PlatformTenant,
   TenantFilters,
@@ -71,4 +73,25 @@ export async function fetchMigrationRuns(page: number): Promise<Paginated<Migrat
 export async function fetchAuditLog(page: number, tenantId?: string): Promise<Paginated<AuditLogEntry>> {
   const response = await http.get<Paginated<AuditLogEntry>>('/platform/audit-logs', { params: { page, tenant_id: tenantId } })
   return response.data
+}
+
+export async function fetchAdmins(search: string, page: number): Promise<Paginated<PlatformAdminAccount>> {
+  const response = await http.get<Paginated<PlatformAdminAccount>>('/platform/admins', { params: { page, search: search || undefined } })
+  return response.data
+}
+
+export async function createAdmin(values: Pick<PlatformAdminFormValues, 'name' | 'email'>): Promise<CreatedPlatformAdmin> {
+  const response = await http.post<CreatedPlatformAdmin>('/platform/admins', { name: values.name, email: values.email })
+  return response.data
+}
+
+export async function updateAdmin(id: number, values: PlatformAdminFormValues): Promise<PlatformAdminAccount> {
+  const response = await http.put<ResourceResponse<PlatformAdminAccount>>(`/platform/admins/${id}`, values)
+  return response.data.data
+}
+
+/** Answers with the new generated password (shown once). */
+export async function resetAdminPassword(id: number): Promise<string> {
+  const response = await http.post<ResourceResponse<{ password: string }>>(`/platform/admins/${id}/reset-password`)
+  return response.data.data.password
 }

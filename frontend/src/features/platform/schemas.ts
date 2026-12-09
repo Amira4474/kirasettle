@@ -17,3 +17,12 @@ export const createTenantSchema = z.object({
 })
 
 export type CreateTenantFormValues = z.infer<typeof createTenantSchema>
+
+/** Add or edit a platform admin. `is_active` is only sent when editing. */
+export const platformAdminSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a name.').max(255),
+  email: z.email('Enter a valid email address.'),
+  is_active: z.boolean(),
+})
+
+export type PlatformAdminFormValues = z.infer<typeof platformAdminSchema>

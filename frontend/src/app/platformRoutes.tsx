@@ -1,6 +1,7 @@
 import { Outlet, type RouteObject } from 'react-router'
-import { Building2, DatabaseZap, LayoutDashboard, ScrollText } from 'lucide-react'
+import { ArrowLeft, Building2, DatabaseZap, LayoutDashboard, ScrollText, ShieldCheck } from 'lucide-react'
 import type { NavSection } from '../components/layout/types'
+import { buildHomeUrl } from './appContext'
 import { NotFoundPage } from '../components/shared/NotFoundPage'
 import { PageErrorState } from '../components/shared/PageErrorState'
 import { RouteErrorPage } from '../components/shared/RouteErrorPage'
@@ -8,6 +9,7 @@ import { AuthProvider } from '../features/auth/AuthProvider'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { PlatformLayout } from '../features/platform/PlatformLayout'
+import { AdminsPage } from '../features/platform/admins/AdminsPage'
 import { AuditLogPage } from '../features/platform/audit/AuditLogPage'
 import { MigrationsPage } from '../features/platform/migrations/MigrationsPage'
 import { PlatformOverviewPage } from '../features/platform/PlatformOverviewPage'
@@ -28,7 +30,10 @@ export const platformNavigation: NavSection[] = [
   },
   {
     title: 'System',
-    items: [{ label: 'Audit log', to: '/audit-log', icon: ScrollText }],
+    items: [
+      { label: 'Platform admins', to: '/admins', icon: ShieldCheck },
+      { label: 'Audit log', to: '/audit-log', icon: ScrollText },
+    ],
   },
 ]
 
@@ -39,10 +44,10 @@ export const platformNavigation: NavSection[] = [
  *   ├─ /login                        ← public
  *   └─ RequireAuth → PlatformLayout  ← a "pathless" layout route: no `path`,
  *      ├─ /  (index)                    it only wraps its children
- *      ├─ /tenants, /tenants/:tenantId, /migrations, /audit-log
+ *      ├─ /tenants, /tenants/:tenantId, /migrations, /admins, /audit-log
  *      └─ *  not found
  */
-export function createPlatformRoutes(): RouteObject[] {
+export function createPlatformRoutes(centralDomain: string): RouteObject[] {
   return [
     {
       path: '/',
@@ -55,7 +60,21 @@ export function createPlatformRoutes(): RouteObject[] {
       children: [
         {
           path: 'login',
-          element: <LoginPage title="Platform console" subtitle="For KiraSettle staff only." />,
+          element: (
+            <LoginPage
+              title="Platform console"
+              subtitle="For KiraSettle staff only."
+              footer={
+                <a
+                  href={buildHomeUrl(centralDomain, window.location)}
+                  className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-700"
+                >
+                  <ArrowLeft className="size-4" aria-hidden="true" />
+                  Back to KiraSettle website
+                </a>
+              }
+            />
+          ),
         },
         {
           element: (
@@ -72,6 +91,7 @@ export function createPlatformRoutes(): RouteObject[] {
                 // ":tenantId" is a URL parameter, read with useParams() in the page.
                 { path: 'tenants/:tenantId', element: <TenantDetailPage /> },
                 { path: 'migrations', element: <MigrationsPage /> },
+                { path: 'admins', element: <AdminsPage /> },
                 { path: 'audit-log', element: <AuditLogPage /> },
                 { path: '*', element: <NotFoundPage /> },
               ],

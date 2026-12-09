@@ -15,7 +15,7 @@ import { createTenantRoutes } from './tenantRoutes'
 export function getRoutes(context: AppContext, centralDomain: string): RouteObject[] {
   switch (context.kind) {
     case 'platform':
-      return createPlatformRoutes()
+      return createPlatformRoutes(centralDomain)
     case 'tenant':
       return createTenantRoutes(context.tenantSlug, centralDomain)
     case 'landing':
